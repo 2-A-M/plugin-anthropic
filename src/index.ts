@@ -1,5 +1,4 @@
 import { anthropic } from '@ai-sdk/anthropic';
-import { getProviderBaseURL } from '@elizaos/core';
 import type {
   GenerateTextParams,
   IAgentRuntime,
