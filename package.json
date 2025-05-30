@@ -1,6 +1,6 @@
 {
   "name": "@elizaos/plugin-anthropic",
-  "version": "1.0.0-beta.54",
+  "version": "1.0.0",
   "type": "module",
   "main": "dist/index.js",
   "module": "dist/index.js",
@@ -24,7 +24,7 @@
   "dependencies": {
     "@ai-sdk/anthropic": "^1.2.11",
     "@ai-sdk/ui-utils": "^1.2.11",
-    "@elizaos/core": "^1.0.0-beta.52",
+    "@elizaos/core": "^1.0.0",
     "ai": "4.3.15",
     "jsonrepair": "^3.12.0"
   },
