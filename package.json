@@ -46,7 +46,7 @@
       "ANTHROPIC_API_KEY": {
         "type": "string",
         "description": "API key used to authenticate requests to Anthropic services",
-        "required": false,
+        "required": true,
         "sensitive": true
       },
       "ANTHROPIC_SMALL_MODEL": {
