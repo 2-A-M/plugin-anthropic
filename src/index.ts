@@ -7,7 +7,7 @@ import type {
 } from '@elizaos/core';
 import { ModelType, logger } from '@elizaos/core';
 import { generateText } from 'ai';
-import { ensureReflectionProperties, extractAndParseJSON } from './utils';
+import { ensureReflectionProperties, extractAndParseJSON, executeWithRetry, handleAPIError } from './utils';
 
 /**
  * Retrieves a configuration setting from the runtime, falling back to environment variables or a default value if not found.
@@ -88,24 +88,35 @@ export const anthropicPlugin: Plugin = {
   },
   models: {
     [ModelType.TEXT_SMALL]: async (runtime, { prompt, stopSequences = [] }: GenerateTextParams) => {
-      ensureAnthropicAPIKeyExists(runtime);
+      try {
+        ensureAnthropicAPIKeyExists(runtime);
 
-      const temperature = 0.7;
-      const smallModel = runtime.getSetting('ANTHROPIC_SMALL_MODEL') ?? 'claude-3-haiku-20240307';
-      const maxTokens = smallModel.includes('-3-') ? 4096 : 8192;
+        const temperature = 0.7;
+        const smallModel = runtime.getSetting('ANTHROPIC_SMALL_MODEL') ?? 'claude-3-haiku-20240307';
+        const maxTokens = smallModel.includes('-3-') ? 4096 : 8192;
 
-      logger.log(`[Anthropic] Using TEXT_SMALL model: ${smallModel}`);
+        logger.log(`[Anthropic] Using TEXT_SMALL model: ${smallModel}`);
 
-      const { text } = await generateText({
-        model: anthropic(smallModel),
-        prompt,
-        // Pass along any system prompt if available.
-        system: runtime.character.system ?? undefined,
-        temperature,
-        maxTokens,
-        stopSequences,
-      });
-      return text;
+        const result = await executeWithRetry(async () => {
+          const { text } = await generateText({
+            model: anthropic(smallModel),
+            prompt,
+            // Pass along any system prompt if available.
+            system: runtime.character.system ?? undefined,
+            temperature,
+            maxTokens,
+            stopSequences,
+          });
+          return text;
+        });
+
+        return result;
+      } catch (error) {
+        // Return a graceful error message instead of throwing
+        const errorMessage = handleAPIError(error, 'TEXT_SMALL');
+        logger.error(`[Anthropic] TEXT_SMALL generation failed:`, error);
+        return errorMessage;
+      }
     },
 
     // TEXT_LARGE generation using Anthropics (e.g. using a "claude-3" model).
@@ -120,33 +131,44 @@ export const anthropicPlugin: Plugin = {
         presencePenalty = 0.7,
       }: GenerateTextParams
     ) => {
-      ensureAnthropicAPIKeyExists(runtime);
+      try {
+        ensureAnthropicAPIKeyExists(runtime);
 
-      const largeModel = runtime.getSetting('ANTHROPIC_LARGE_MODEL') ?? 'claude-3-5-sonnet-latest';
+        const largeModel = runtime.getSetting('ANTHROPIC_LARGE_MODEL') ?? 'claude-3-5-sonnet-latest';
 
-      logger.log(`[Anthropic] Using TEXT_LARGE model: ${largeModel}`);
+        logger.log(`[Anthropic] Using TEXT_LARGE model: ${largeModel}`);
 
-      const { text } = await generateText({
-        model: anthropic(largeModel),
-        prompt,
-        system: runtime.character.system ?? undefined,
-        temperature,
-        maxTokens,
-        stopSequences,
-        frequencyPenalty,
-        presencePenalty,
-      });
-      return text;
+        const result = await executeWithRetry(async () => {
+          const { text } = await generateText({
+            model: anthropic(largeModel),
+            prompt,
+            system: runtime.character.system ?? undefined,
+            temperature,
+            maxTokens,
+            stopSequences,
+            frequencyPenalty,
+            presencePenalty,
+          });
+          return text;
+        });
+
+        return result;
+      } catch (error) {
+        // Return a graceful error message instead of throwing
+        const errorMessage = handleAPIError(error, 'TEXT_LARGE');
+        logger.error(`[Anthropic] TEXT_LARGE generation failed:`, error);
+        return errorMessage;
+      }
     },
 
     [ModelType.OBJECT_SMALL]: async (runtime, params: ObjectGenerationParams) => {
-      ensureAnthropicAPIKeyExists(runtime);
-
-      const smallModel = runtime.getSetting('ANTHROPIC_SMALL_MODEL') ?? 'claude-3-haiku-20240307';
-
-      logger.log(`[Anthropic] Using OBJECT_SMALL model: ${smallModel}`);
-
       try {
+        ensureAnthropicAPIKeyExists(runtime);
+
+        const smallModel = runtime.getSetting('ANTHROPIC_SMALL_MODEL') ?? 'claude-3-haiku-20240307';
+
+        logger.log(`[Anthropic] Using OBJECT_SMALL model: ${smallModel}`);
+
         // Check if this is a reflection schema request (has specific format)
         const isReflection = params.schema?.facts && params.schema.relationships;
 
@@ -171,12 +193,15 @@ export const anthropicPlugin: Plugin = {
           systemPrompt += ' No markdown, no code blocks, no explanation text.';
         }
 
-        // Generate text response that should contain JSON
-        const { text } = await generateText({
-          model: anthropic(smallModel),
-          prompt: jsonPrompt,
-          system: systemPrompt,
-          temperature: params.temperature || 0.2, // Lower temperature for more predictable structured output
+        // Generate text response that should contain JSON with retry logic
+        const text = await executeWithRetry(async () => {
+          const { text } = await generateText({
+            model: anthropic(smallModel),
+            prompt: jsonPrompt,
+            system: systemPrompt,
+            temperature: params.temperature || 0.2, // Lower temperature for more predictable structured output
+          });
+          return text;
         });
 
         // Extract and parse JSON from the response with our improved function
@@ -191,22 +216,31 @@ export const anthropicPlugin: Plugin = {
         } catch (parseError) {
           logger.error('Failed to parse JSON from Anthropic response:', parseError);
           logger.error('Raw response:', text);
-          throw new Error('Invalid JSON returned from Anthropic model');
+          // Return a structured error response instead of throwing
+          return {
+            error: 'Failed to parse response',
+            message: handleAPIError(parseError, 'OBJECT_SMALL'),
+            rawResponse: text
+          };
         }
       } catch (error) {
         logger.error('Error generating object:', error);
-        throw error;
+        // Return a structured error response
+        return {
+          error: 'Generation failed',
+          message: handleAPIError(error, 'OBJECT_SMALL')
+        };
       }
     },
 
     [ModelType.OBJECT_LARGE]: async (runtime, params: ObjectGenerationParams) => {
-      ensureAnthropicAPIKeyExists(runtime);
-
-      const largeModel = runtime.getSetting('ANTHROPIC_LARGE_MODEL') ?? 'claude-3-5-sonnet-latest';
-
-      logger.log(`[Anthropic] Using OBJECT_LARGE model: ${largeModel}`);
-
       try {
+        ensureAnthropicAPIKeyExists(runtime);
+
+        const largeModel = runtime.getSetting('ANTHROPIC_LARGE_MODEL') ?? 'claude-3-5-sonnet-latest';
+
+        logger.log(`[Anthropic] Using OBJECT_LARGE model: ${largeModel}`);
+
         // Check if this is a reflection schema request (has specific format)
         const isReflection = params.schema?.facts && params.schema.relationships;
 
@@ -231,12 +265,15 @@ export const anthropicPlugin: Plugin = {
           systemPrompt += ' No markdown, no code blocks, no explanation text.';
         }
 
-        // Generate text response that should contain JSON
-        const { text } = await generateText({
-          model: anthropic(largeModel),
-          prompt: jsonPrompt,
-          system: systemPrompt,
-          temperature: params.temperature || 0.2, // Lower temperature for more predictable structured output
+        // Generate text response that should contain JSON with retry logic
+        const text = await executeWithRetry(async () => {
+          const { text } = await generateText({
+            model: anthropic(largeModel),
+            prompt: jsonPrompt,
+            system: systemPrompt,
+            temperature: params.temperature || 0.2, // Lower temperature for more predictable structured output
+          });
+          return text;
         });
 
         // Extract and parse JSON from the response with our improved function
@@ -251,11 +288,20 @@ export const anthropicPlugin: Plugin = {
         } catch (parseError) {
           logger.error('Failed to parse JSON from Anthropic response:', parseError);
           logger.error('Raw response:', text);
-          throw new Error('Invalid JSON returned from Anthropic model');
+          // Return a structured error response instead of throwing
+          return {
+            error: 'Failed to parse response',
+            message: handleAPIError(parseError, 'OBJECT_LARGE'),
+            rawResponse: text
+          };
         }
       } catch (error) {
         logger.error('Error generating object:', error);
-        throw error;
+        // Return a structured error response
+        return {
+          error: 'Generation failed',
+          message: handleAPIError(error, 'OBJECT_LARGE')
+        };
       }
     },
   },

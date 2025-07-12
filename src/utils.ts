@@ -340,3 +340,120 @@ export const configSchemaComment = `
 // 	ANTHROPIC_LARGE_MODEL: z.string().optional(),
 // });
 `;
+
+/**
+ * Error type for API overload scenarios
+ */
+export class APIOverloadError extends Error {
+  public statusCode: number;
+  public isRetryable: boolean;
+
+  constructor(message: string, statusCode: number = 529) {
+    super(message);
+    this.name = 'APIOverloadError';
+    this.statusCode = statusCode;
+    this.isRetryable = true;
+  }
+}
+
+/**
+ * Configuration for retry logic
+ */
+export interface RetryConfig {
+  maxRetries: number;
+  initialDelay: number;
+  maxDelay: number;
+  backoffFactor: number;
+}
+
+/**
+ * Default retry configuration
+ */
+export const DEFAULT_RETRY_CONFIG: RetryConfig = {
+  maxRetries: 5,
+  initialDelay: 1000, // 1 second
+  maxDelay: 30000, // 30 seconds
+  backoffFactor: 2,
+};
+
+/**
+ * Executes a function with retry logic for handling transient errors
+ * @param fn - The async function to execute
+ * @param config - Retry configuration
+ * @returns The result of the function if successful
+ */
+export async function executeWithRetry<T>(
+  fn: () => Promise<T>,
+  config: RetryConfig = DEFAULT_RETRY_CONFIG
+): Promise<T> {
+  let lastError: Error | undefined;
+  let delay = config.initialDelay;
+
+  for (let attempt = 0; attempt <= config.maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (error: any) {
+      lastError = error;
+      
+      // Check if the error is retryable
+      const isRetryable = 
+        error.isRetryable === true ||
+        error.statusCode === 529 || // Overloaded
+        error.statusCode === 503 || // Service Unavailable
+        error.statusCode === 502 || // Bad Gateway
+        error.statusCode === 504 || // Gateway Timeout
+        (error.name === 'AI_APICallError' && error.isRetryable) ||
+        (error.name === 'AI_RetryError');
+
+      if (!isRetryable || attempt === config.maxRetries) {
+        throw error;
+      }
+
+      // Log the retry attempt
+      logger.warn(
+        `API call failed with retryable error (attempt ${attempt + 1}/${config.maxRetries + 1}): ${error.message}`
+      );
+
+      // Wait before retrying with exponential backoff
+      await new Promise(resolve => setTimeout(resolve, delay));
+      
+      // Calculate next delay with exponential backoff
+      delay = Math.min(delay * config.backoffFactor, config.maxDelay);
+    }
+  }
+
+  // This should never be reached, but TypeScript needs it
+  throw lastError || new Error('Failed after maximum retries');
+}
+
+/**
+ * Handles API errors and returns a graceful error message
+ * @param error - The error to handle
+ * @param modelType - The model type being used
+ * @returns A user-friendly error message
+ */
+export function handleAPIError(error: any, modelType: string): string {
+  logger.error(`[Anthropic] Error in ${modelType}:`, error);
+  
+  if (error.statusCode === 529 || error.message?.includes('Overloaded')) {
+    return 'The AI service is currently overloaded. Please try again in a few moments.';
+  }
+  
+  if (error.statusCode === 401) {
+    return 'Authentication failed. Please check your API key configuration.';
+  }
+  
+  if (error.statusCode === 429) {
+    return 'Rate limit exceeded. Please wait a moment before trying again.';
+  }
+  
+  if (error.statusCode >= 500) {
+    return 'The AI service is temporarily unavailable. Please try again later.';
+  }
+  
+  if (error.message?.includes('timeout')) {
+    return 'The request timed out. Please try again with a shorter prompt.';
+  }
+  
+  return 'An error occurred while processing your request. Please try again.';
+}
