@@ -35,6 +35,19 @@ function getApiKey(runtime: IAgentRuntime): string | undefined {
 }
 
 /**
+ * Helper function to get the experimental telemetry setting
+ *
+ * @param runtime The runtime context
+ * @returns Whether experimental telemetry is enabled
+ */
+function getExperimentalTelemetry(runtime: IAgentRuntime): boolean {
+  const setting = getSetting(runtime, 'ANTHROPIC_EXPERIMENTAL_TELEMETRY', 'false');
+  const normalizedSetting = String(setting).toLowerCase();
+  const result = normalizedSetting === 'true';
+  return result;
+}
+
+/**
  * Ensures that the Anthropic API key is available in the runtime or environment.
  * Throws an error if the API key is missing.
  *
@@ -67,6 +80,7 @@ export const anthropicPlugin: Plugin = {
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
     ANTHROPIC_SMALL_MODEL: process.env.ANTHROPIC_SMALL_MODEL,
     ANTHROPIC_LARGE_MODEL: process.env.ANTHROPIC_LARGE_MODEL,
+    ANTHROPIC_EXPERIMENTAL_TELEMETRY: process.env.ANTHROPIC_EXPERIMENTAL_TELEMETRY,
   },
   async init(config: Record<string, string>, runtime: IAgentRuntime) {
     try {
@@ -93,8 +107,7 @@ export const anthropicPlugin: Plugin = {
       const temperature = 0.7;
       const smallModel = runtime.getSetting('ANTHROPIC_SMALL_MODEL') ?? 'claude-3-haiku-20240307';
       const maxTokens = smallModel.includes('-3-') ? 4096 : 8192;
-
-      logger.log(`[Anthropic] Using TEXT_SMALL model: ${smallModel}`);
+      const experimentalTelemetry = getExperimentalTelemetry(runtime);
 
       const { text } = await generateText({
         model: anthropic(smallModel),
@@ -104,6 +117,7 @@ export const anthropicPlugin: Plugin = {
         temperature,
         maxTokens,
         stopSequences,
+        experimental_telemetry: { isEnabled: experimentalTelemetry },
       });
       return text;
     },
@@ -123,8 +137,7 @@ export const anthropicPlugin: Plugin = {
       ensureAnthropicAPIKeyExists(runtime);
 
       const largeModel = runtime.getSetting('ANTHROPIC_LARGE_MODEL') ?? 'claude-3-5-sonnet-latest';
-
-      logger.log(`[Anthropic] Using TEXT_LARGE model: ${largeModel}`);
+      const experimentalTelemetry = getExperimentalTelemetry(runtime);
 
       const { text } = await generateText({
         model: anthropic(largeModel),
@@ -135,6 +148,7 @@ export const anthropicPlugin: Plugin = {
         stopSequences,
         frequencyPenalty,
         presencePenalty,
+        experimental_telemetry: { isEnabled: experimentalTelemetry },
       });
       return text;
     },
@@ -143,8 +157,6 @@ export const anthropicPlugin: Plugin = {
       ensureAnthropicAPIKeyExists(runtime);
 
       const smallModel = runtime.getSetting('ANTHROPIC_SMALL_MODEL') ?? 'claude-3-haiku-20240307';
-
-      logger.log(`[Anthropic] Using OBJECT_SMALL model: ${smallModel}`);
 
       try {
         // Check if this is a reflection schema request (has specific format)
@@ -203,8 +215,6 @@ export const anthropicPlugin: Plugin = {
       ensureAnthropicAPIKeyExists(runtime);
 
       const largeModel = runtime.getSetting('ANTHROPIC_LARGE_MODEL') ?? 'claude-3-5-sonnet-latest';
-
-      logger.log(`[Anthropic] Using OBJECT_LARGE model: ${largeModel}`);
 
       try {
         // Check if this is a reflection schema request (has specific format)
