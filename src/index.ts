@@ -25,7 +25,7 @@ function getSetting(
 }
 
 /**
- * Helper function to get the API key for OpenAI
+ * Helper function to get the API key for Anthropic
  *
  * @param runtime The runtime context
  * @returns The configured API key
@@ -109,6 +109,8 @@ export const anthropicPlugin: Plugin = {
       const maxTokens = smallModel.includes('-3-') ? 4096 : 8192;
       const experimentalTelemetry = getExperimentalTelemetry(runtime);
 
+      logger.log(`[Anthropic] Using TEXT_SMALL model: ${smallModel}`);
+
       const { text } = await generateText({
         model: anthropic(smallModel),
         prompt,
@@ -138,6 +140,8 @@ export const anthropicPlugin: Plugin = {
 
       const largeModel = runtime.getSetting('ANTHROPIC_LARGE_MODEL') ?? 'claude-3-5-sonnet-latest';
       const experimentalTelemetry = getExperimentalTelemetry(runtime);
+      
+      logger.log(`[Anthropic] Using TEXT_LARGE model: ${largeModel}`);
 
       const { text } = await generateText({
         model: anthropic(largeModel),
