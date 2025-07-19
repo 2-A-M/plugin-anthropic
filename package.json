@@ -1,6 +1,6 @@
 {
   "name": "@elizaos/plugin-anthropic",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "type": "module",
   "main": "dist/index.js",
   "module": "dist/index.js",
@@ -61,6 +61,13 @@
         "description": "Override the default Anthropic large model identifier used by the plugin",
         "required": false,
         "default": "claude-3-5-sonnet-latest",
+        "sensitive": false
+      },
+      "ANTHROPIC_EXPERIMENTAL_TELEMETRY": {
+        "type": "boolean",
+        "description": "Enable experimental telemetry features for enhanced debugging and usage analytics.",
+        "required": false,
+        "default": false,
         "sensitive": false
       }
     }
