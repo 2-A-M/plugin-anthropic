@@ -116,7 +116,7 @@ export const anthropicPlugin: Plugin = {
 
       const smallModel = runtime.getSetting('ANTHROPIC_SMALL_MODEL') ?? 'claude-3-haiku-20240307';
       // Use provided maxTokens or default based on model
-      if (!maxTokens) {
+      if (maxTokens === undefined) {
         maxTokens = smallModel.includes('-3-') ? 4096 : 8192;
       }
       const experimentalTelemetry = getExperimentalTelemetry(runtime);
