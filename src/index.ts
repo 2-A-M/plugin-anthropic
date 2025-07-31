@@ -101,12 +101,24 @@ export const anthropicPlugin: Plugin = {
     }
   },
   models: {
-    [ModelType.TEXT_SMALL]: async (runtime, { prompt, stopSequences = [] }: GenerateTextParams) => {
+    [ModelType.TEXT_SMALL]: async (
+      runtime,
+      {
+        prompt,
+        stopSequences = [],
+        maxTokens,
+        temperature = 0.7,
+        frequencyPenalty = 0.7,
+        presencePenalty = 0.7,
+      }: GenerateTextParams
+    ) => {
       ensureAnthropicAPIKeyExists(runtime);
 
-      const temperature = 0.7;
       const smallModel = runtime.getSetting('ANTHROPIC_SMALL_MODEL') ?? 'claude-3-haiku-20240307';
-      const maxTokens = smallModel.includes('-3-') ? 4096 : 8192;
+      // Use provided maxTokens or default based on model
+      if (maxTokens === undefined) {
+        maxTokens = smallModel.includes('-3-') ? 4096 : 8192;
+      }
       const experimentalTelemetry = getExperimentalTelemetry(runtime);
 
       logger.log(`[Anthropic] Using TEXT_SMALL model: ${smallModel}`);
@@ -119,6 +131,8 @@ export const anthropicPlugin: Plugin = {
         temperature,
         maxTokens,
         stopSequences,
+        frequencyPenalty,
+        presencePenalty,
         experimental_telemetry: { isEnabled: experimentalTelemetry },
       });
       return text;
@@ -140,7 +154,7 @@ export const anthropicPlugin: Plugin = {
 
       const largeModel = runtime.getSetting('ANTHROPIC_LARGE_MODEL') ?? 'claude-3-5-sonnet-latest';
       const experimentalTelemetry = getExperimentalTelemetry(runtime);
-      
+
       logger.log(`[Anthropic] Using TEXT_LARGE model: ${largeModel}`);
 
       const { text } = await generateText({
