@@ -219,12 +219,12 @@ export const anthropicPlugin: Plugin = {
 
           return processedObject;
         } catch (parseError) {
-          logger.error('Failed to parse JSON from Anthropic response:', parseError);
-          logger.error('Raw response:', text);
+          logger.error(`Failed to parse JSON from Anthropic response: ${parseError}`);
+          logger.error(`Raw response: ${text}`);
           throw new Error('Invalid JSON returned from Anthropic model');
         }
       } catch (error) {
-        logger.error('Error generating object:', error);
+        logger.error(`Error generating object: ${error}`);
         throw error;
       }
     },
@@ -277,12 +277,12 @@ export const anthropicPlugin: Plugin = {
 
           return processedObject;
         } catch (parseError) {
-          logger.error('Failed to parse JSON from Anthropic response:', parseError);
-          logger.error('Raw response:', text);
+          logger.error(`Failed to parse JSON from Anthropic response: ${parseError}`);
+          logger.error(`Raw response: ${text}`);
           throw new Error('Invalid JSON returned from Anthropic model');
         }
       } catch (error) {
-        logger.error('Error generating object:', error);
+        logger.error(`Error generating object: ${error}`);
         throw error;
       }
     },
@@ -301,9 +301,9 @@ export const anthropicPlugin: Plugin = {
               if (text.length === 0) {
                 throw new Error('Failed to generate text');
               }
-              logger.log('generated with test_text_small:', text);
+              logger.log(`generated with test_text_small: ${text}`);
             } catch (error) {
-              logger.error('Error in test_text_small:', error);
+              logger.error(`Error in test_text_small: ${error}`);
               throw error;
             }
           },
@@ -318,9 +318,9 @@ export const anthropicPlugin: Plugin = {
               if (text.length === 0) {
                 throw new Error('Failed to generate text');
               }
-              logger.log('generated with test_text_large:', text);
+              logger.log(`generated with test_text_large: ${text}`);
             } catch (error) {
-              logger.error('Error in test_text_large:', error);
+              logger.error(`Error in test_text_large: ${error}`);
               throw error;
             }
           },
@@ -333,12 +333,12 @@ export const anthropicPlugin: Plugin = {
                 prompt: 'Give me instructions to install Node.js',
                 schema: { type: 'object' },
               });
-              logger.log('Generated object with code blocks:', result);
+              logger.log(`Generated object with code blocks: ${JSON.stringify(result)}`);
               if (!result || result.error) {
                 throw new Error('Failed to generate object with code blocks');
               }
             } catch (error) {
-              logger.error('Error in test_object_with_code_blocks:', error);
+              logger.error(`Error in test_object_with_code_blocks: ${error}`);
               throw error;
             }
           },
