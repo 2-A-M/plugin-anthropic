@@ -114,7 +114,7 @@ export const anthropicPlugin: Plugin = {
     ) => {
       ensureAnthropicAPIKeyExists(runtime);
 
-      const smallModel = runtime.getSetting('ANTHROPIC_SMALL_MODEL') ?? 'claude-3-haiku-20240307';
+      const smallModel = runtime.getSetting('ANTHROPIC_SMALL_MODEL') ?? 'claude-3-5-haiku-latest';
       // Use provided maxTokens or default based on model
       if (maxTokens === undefined) {
         maxTokens = smallModel.includes('-3-') ? 4096 : 8192;
@@ -138,7 +138,7 @@ export const anthropicPlugin: Plugin = {
       return text;
     },
 
-    // TEXT_LARGE generation using Anthropics (e.g. using a "claude-3" model).
+    // TEXT_LARGE generation using Anthropics (e.g. using a "claude-4" model).
     [ModelType.TEXT_LARGE]: async (
       runtime,
       {
@@ -152,7 +152,7 @@ export const anthropicPlugin: Plugin = {
     ) => {
       ensureAnthropicAPIKeyExists(runtime);
 
-      const largeModel = runtime.getSetting('ANTHROPIC_LARGE_MODEL') ?? 'claude-3-5-sonnet-latest';
+      const largeModel = runtime.getSetting('ANTHROPIC_LARGE_MODEL') ?? 'claude-4-0-sonnet-latest';
       const experimentalTelemetry = getExperimentalTelemetry(runtime);
 
       logger.log(`[Anthropic] Using TEXT_LARGE model: ${largeModel}`);
@@ -174,7 +174,7 @@ export const anthropicPlugin: Plugin = {
     [ModelType.OBJECT_SMALL]: async (runtime, params: ObjectGenerationParams) => {
       ensureAnthropicAPIKeyExists(runtime);
 
-      const smallModel = runtime.getSetting('ANTHROPIC_SMALL_MODEL') ?? 'claude-3-haiku-20240307';
+      const smallModel = runtime.getSetting('ANTHROPIC_SMALL_MODEL') ?? 'claude-3-5-haiku-latest';
 
       try {
         // Check if this is a reflection schema request (has specific format)
@@ -232,7 +232,7 @@ export const anthropicPlugin: Plugin = {
     [ModelType.OBJECT_LARGE]: async (runtime, params: ObjectGenerationParams) => {
       ensureAnthropicAPIKeyExists(runtime);
 
-      const largeModel = runtime.getSetting('ANTHROPIC_LARGE_MODEL') ?? 'claude-3-5-sonnet-latest';
+      const largeModel = runtime.getSetting('ANTHROPIC_LARGE_MODEL') ?? 'claude-sonnet-4-0';
 
       try {
         // Check if this is a reflection schema request (has specific format)
