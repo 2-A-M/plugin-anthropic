@@ -152,7 +152,7 @@ export const anthropicPlugin: Plugin = {
     ) => {
       ensureAnthropicAPIKeyExists(runtime);
 
-      const largeModel = runtime.getSetting('ANTHROPIC_LARGE_MODEL') ?? 'claude-4-0-sonnet-latest';
+      const largeModel = runtime.getSetting('ANTHROPIC_LARGE_MODEL') ?? 'claude-sonnet-4-0';
       const experimentalTelemetry = getExperimentalTelemetry(runtime);
 
       logger.log(`[Anthropic] Using TEXT_LARGE model: ${largeModel}`);
