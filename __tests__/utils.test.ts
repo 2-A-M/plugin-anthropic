@@ -1,11 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, mock, spyOn } from 'bun:test';
 
 // Mock logger to silence debug output during tests
-vi.mock('@elizaos/core', () => ({ logger: { debug: vi.fn() } }));
+const core = await import('@elizaos/core');
+spyOn(core.logger, 'debug').mockImplementation(() => {});
 
 // We'll swap jsonrepair mock per test
 let jsonrepairImpl = (x: string) => x;
-vi.mock('jsonrepair', () => ({ jsonrepair: (x: string) => jsonrepairImpl(x) }));
+const jsonrepairModule = await import('jsonrepair');
+spyOn(jsonrepairModule, 'jsonrepair').mockImplementation((x: string) => jsonrepairImpl(x));
 
 import { extractAndParseJSON, ensureReflectionProperties } from '../src/utils';
 
