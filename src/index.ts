@@ -19,7 +19,7 @@ import { ensureReflectionProperties, extractAndParseJSON } from "./utils";
 function getSetting(
   runtime: IAgentRuntime,
   key: string,
-  defaultValue?: string
+  defaultValue?: string,
 ): string | undefined {
   return runtime.getSetting(key) ?? process.env[key] ?? defaultValue;
 }
@@ -48,7 +48,7 @@ function getBaseURL(runtime: IAgentRuntime): string {
       : getSetting(
           runtime,
           "ANTHROPIC_BASE_URL",
-          "https://api.anthropic.com/v1"
+          "https://api.anthropic.com/v1",
         );
   return baseURL as string;
 }
@@ -70,7 +70,7 @@ function getExperimentalTelemetry(runtime: IAgentRuntime): boolean {
   const setting = getSetting(
     runtime,
     "ANTHROPIC_EXPERIMENTAL_TELEMETRY",
-    "false"
+    "false",
   );
   const normalizedSetting = String(setting).toLowerCase();
   const result = normalizedSetting === "true";
@@ -112,7 +112,7 @@ export const anthropicPlugin: Plugin = {
       // If API key is not set, we'll show a warning but continue
       if (!apiKey) {
         logger.warn(
-          "ANTHROPIC_API_KEY is not set in environment - Anthropic functionality will be limited"
+          "ANTHROPIC_API_KEY is not set in environment - Anthropic functionality will be limited",
         );
         // Return early without throwing an error
         return;
@@ -120,7 +120,7 @@ export const anthropicPlugin: Plugin = {
     } catch (error) {
       // Convert to warning instead of error
       logger.warn(
-        `Anthropic plugin configuration issue: ${error} - You need to configure the ANTHROPIC_API_KEY in your environment variables`
+        `Anthropic plugin configuration issue: ${error} - You need to configure the ANTHROPIC_API_KEY in your environment variables`,
       );
     }
   },
@@ -134,7 +134,7 @@ export const anthropicPlugin: Plugin = {
         temperature = 0.7,
         frequencyPenalty = 0.7,
         presencePenalty = 0.7,
-      }: GenerateTextParams
+      }: GenerateTextParams,
     ) => {
       const smallModel =
         runtime.getSetting("ANTHROPIC_SMALL_MODEL") ??
@@ -172,7 +172,7 @@ export const anthropicPlugin: Plugin = {
         temperature = 0.7,
         frequencyPenalty = 0.7,
         presencePenalty = 0.7,
-      }: GenerateTextParams
+      }: GenerateTextParams,
     ) => {
       const largeModel =
         runtime.getSetting("ANTHROPIC_LARGE_MODEL") ??
@@ -197,7 +197,7 @@ export const anthropicPlugin: Plugin = {
 
     [ModelType.OBJECT_SMALL]: async (
       runtime,
-      params: ObjectGenerationParams
+      params: ObjectGenerationParams,
     ) => {
       const smallModel =
         runtime.getSetting("ANTHROPIC_SMALL_MODEL") ??
@@ -248,13 +248,13 @@ export const anthropicPlugin: Plugin = {
           // Ensure reflection schema has all required properties
           const processedObject = ensureReflectionProperties(
             jsonObject,
-            isReflection
+            isReflection,
           );
 
           return processedObject;
         } catch (parseError) {
           logger.error(
-            `Failed to parse JSON from Anthropic response: ${parseError}`
+            `Failed to parse JSON from Anthropic response: ${parseError}`,
           );
           logger.error(`Raw response: ${text}`);
           throw new Error("Invalid JSON returned from Anthropic model");
@@ -267,7 +267,7 @@ export const anthropicPlugin: Plugin = {
 
     [ModelType.OBJECT_LARGE]: async (
       runtime,
-      params: ObjectGenerationParams
+      params: ObjectGenerationParams,
     ) => {
       const largeModel =
         runtime.getSetting("ANTHROPIC_LARGE_MODEL") ??
@@ -318,13 +318,13 @@ export const anthropicPlugin: Plugin = {
           // Ensure reflection schema has all required properties
           const processedObject = ensureReflectionProperties(
             jsonObject,
-            isReflection
+            isReflection,
           );
 
           return processedObject;
         } catch (parseError) {
           logger.error(
-            `Failed to parse JSON from Anthropic response: ${parseError}`
+            `Failed to parse JSON from Anthropic response: ${parseError}`,
           );
           logger.error(`Raw response: ${text}`);
           throw new Error("Invalid JSON returned from Anthropic model");
@@ -382,7 +382,7 @@ export const anthropicPlugin: Plugin = {
                 schema: { type: "object" },
               });
               logger.log(
-                `Generated object with code blocks: ${JSON.stringify(result)}`
+                `Generated object with code blocks: ${JSON.stringify(result)}`,
               );
               if (!result || result.error) {
                 throw new Error("Failed to generate object with code blocks");
