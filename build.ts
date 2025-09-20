@@ -31,7 +31,8 @@ async function build() {
     format: "esm",
     sourcemap: "external",
     minify: false,
-    external: externalDeps,
+    // Bundle jsonrepair in the browser build
+    external: externalDeps.filter((dep) => dep !== "jsonrepair"),
   });
   console.log(
     `✅ Browser build complete in ${((Date.now() - browserStart) / 1000).toFixed(2)}s`
