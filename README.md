@@ -67,7 +67,10 @@ app.post('/anthropic/*', async (req, res) => {
     },
     body: JSON.stringify(req.body),
   });
-  res.status(r.status).set(Object.fromEntries(r.headers)).send(await r.text());
+  res
+    .status(r.status)
+    .set(Object.fromEntries(r.headers))
+    .send(await r.text());
 });
 
 app.listen(3000);
