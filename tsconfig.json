@@ -4,6 +4,7 @@
     "rootDir": "src",
     "baseUrl": "../..",
     "lib": ["ESNext", "DOM"],
+    "types": ["node"],
     "target": "ESNext",
     "module": "Preserve",
     "moduleResolution": "Bundler",
