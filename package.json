@@ -1,6 +1,6 @@
 {
   "name": "@elizaos/plugin-anthropic",
-  "version": "1.5.11",
+  "version": "1.5.12",
   "type": "module",
   "main": "dist/cjs/index.node.cjs",
   "module": "dist/node/index.node.js",
@@ -25,12 +25,13 @@
   ],
   "dependencies": {
     "@ai-sdk/anthropic": "^2.0.17",
-    "@elizaos/core": "^1.5.10",
+    "@elizaos/core": "^1.6.1",
     "ai": "^5.0.47",
     "jsonrepair": "^3.12.0",
     "undici": "^7.16.0"
   },
   "devDependencies": {
+    "@types/node": "^22.10.2",
     "prettier": "3.6.2",
     "vitest": "^3.1.3",
     "typescript": "5.9.2"
