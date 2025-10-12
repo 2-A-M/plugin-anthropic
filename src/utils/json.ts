@@ -1,5 +1,5 @@
-import { logger } from "@elizaos/core";
-import { jsonrepair } from "jsonrepair";
+import { logger } from '@elizaos/core';
+import { jsonrepair } from 'jsonrepair';
 
 /**
  * Type definition for a code block placeholder
@@ -13,7 +13,7 @@ interface CodeBlockPlaceholder {
  * Type for reconstructed response
  */
 export interface ReconstructedResponse {
-  type: "reconstructed_response";
+  type: 'reconstructed_response';
   thought?: string;
   message?: string;
   codeBlocks?: Array<{
@@ -36,7 +36,7 @@ export interface ReflectionResponse {
  * Type for unstructured response
  */
 export interface UnstructuredResponse {
-  type: "unstructured_response";
+  type: 'unstructured_response';
   content: string;
 }
 
@@ -54,19 +54,19 @@ export type ExtractedJSON =
  */
 export const ensureReflectionProperties = (
   obj: ExtractedJSON,
-  isReflection: boolean,
+  isReflection: boolean
 ): ExtractedJSON => {
   // Only process if it's a reflection schema request
   if (!isReflection) return obj;
 
   // Check if it's an object with potentially missing reflection properties
-  if (obj !== null && typeof obj === "object") {
+  if (obj !== null && typeof obj === 'object') {
     // Create a new object with required properties
     return {
       ...obj,
-      thought: "thought" in obj ? obj.thought || "" : "",
-      facts: "facts" in obj ? obj.facts || [] : [],
-      relationships: "relationships" in obj ? obj.relationships || [] : [],
+      thought: 'thought' in obj ? obj.thought || '' : '',
+      facts: 'facts' in obj ? obj.facts || [] : [],
+      relationships: 'relationships' in obj ? obj.relationships || [] : [],
     };
   }
 
@@ -82,27 +82,19 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
     // First attempt: Try direct JSON parsing
     return JSON.parse(text);
   } catch (initialError) {
-    logger.debug(
-      "Initial JSON parse failed, attempting alternative extraction methods",
-    );
+    logger.debug('Initial JSON parse failed, attempting alternative extraction methods');
 
     // Try JSONRepair first
     try {
       const repaired = jsonrepair(text);
       return JSON.parse(repaired);
     } catch (repairError) {
-      logger.debug(
-        "JSONRepair failed, proceeding with manual extraction methods",
-      );
+      logger.debug('JSONRepair failed, proceeding with manual extraction methods');
     }
 
     // Check if we have a valid JSON structure with embedded code blocks
-    // This specifically addresses the case where Anthropic returns a valid JSON object
-    // that contains markdown code blocks inside string values
     const isJsonWithCodeBlocks =
-      text.trim().startsWith("{") &&
-      text.trim().endsWith("}") &&
-      text.includes("```");
+      text.trim().startsWith('{') && text.trim().endsWith('}') && text.includes('```');
 
     if (isJsonWithCodeBlocks) {
       // Replace code blocks with escaped versions to preserve them in the JSON
@@ -119,7 +111,7 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
               content: `\`\`\`${language}\n${code}\`\`\``,
             });
             return placeholder;
-          },
+          }
         );
 
         // Try parsing with placeholders
@@ -135,7 +127,7 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
 
         // Restore code blocks in the parsed object
         const restoreCodeBlocks = (obj: unknown): unknown => {
-          if (typeof obj === "string") {
+          if (typeof obj === 'string') {
             let result = obj;
             for (const { placeholder, content } of codeBlockPlaceholders) {
               result = result.replace(placeholder, content);
@@ -143,11 +135,9 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
             return result;
           } else if (Array.isArray(obj)) {
             return obj.map((item) => restoreCodeBlocks(item));
-          } else if (obj !== null && typeof obj === "object") {
+          } else if (obj !== null && typeof obj === 'object') {
             const result: Record<string, unknown> = {};
-            for (const [key, value] of Object.entries(
-              obj as Record<string, unknown>,
-            )) {
+            for (const [key, value] of Object.entries(obj as Record<string, unknown>)) {
               result[key] = restoreCodeBlocks(value);
             }
             return result;
@@ -157,9 +147,7 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
 
         return restoreCodeBlocks(parsed) as ExtractedJSON;
       } catch (codeBlockError) {
-        logger.debug(
-          "Code block preservation failed, continuing with other methods",
-        );
+        logger.debug('Code block preservation failed, continuing with other methods');
       }
     }
 
@@ -177,7 +165,7 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
       let match;
       while ((match = anyBlockRegex.exec(text)) !== null) {
         const blockContent = match[1].trim();
-        if (blockContent.startsWith("{") && blockContent.endsWith("}")) {
+        if (blockContent.startsWith('{') && blockContent.endsWith('}')) {
           return blockContent;
         }
       }
@@ -196,7 +184,7 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
           const repaired = jsonrepair(extractedFromCodeBlock);
           return JSON.parse(repaired);
         } catch (blockRepairError) {
-          logger.debug("Failed to parse JSON from code block after repair");
+          logger.debug('Failed to parse JSON from code block after repair');
         }
       }
     }
@@ -204,7 +192,6 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
     // Look for JSON structure outside of code blocks
     const extractJSON = (text: string): string | null => {
       // Try to find JSON-like content in the text
-      // This regex looks for content that starts with { and ends with }
       const jsonContentRegex = /(^|\n)\s*(\{[\s\S]*\})\s*($|\n)/;
       const contentMatch = text.match(jsonContentRegex);
 
@@ -235,14 +222,14 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
           const repaired = jsonrepair(extractedJSON);
           return JSON.parse(repaired);
         } catch (extractRepairError) {
-          logger.debug("Failed to parse JSON after extraction and repair");
+          logger.debug('Failed to parse JSON after extraction and repair');
         }
       }
     }
 
     // Try to manually extract a "thought"/"message" structure which is common
     const manuallyExtractStructure = (
-      text: string,
+      text: string
     ): ReconstructedResponse | ReflectionResponse | null => {
       // Extract thought/message pattern if present
       const thoughtPattern = /"thought"\s*:\s*"([^"]*?)(?:"|$)/;
@@ -253,21 +240,21 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
 
       if (thoughtMatch || messageMatch) {
         const extractedContent: ReconstructedResponse = {
-          type: "reconstructed_response",
+          type: 'reconstructed_response',
         };
 
         if (thoughtMatch) {
-          extractedContent.thought = thoughtMatch[1].replace(/\\n/g, "\n");
+          extractedContent.thought = thoughtMatch[1].replace(/\\n/g, '\n');
         }
 
         if (messageMatch) {
-          extractedContent.message = messageMatch[1].replace(/\\n/g, "\n");
+          extractedContent.message = messageMatch[1].replace(/\\n/g, '\n');
         } else {
           // If no message was found but we have a thought, try to use the rest of the content as message
           let remainingContent = text;
           if (thoughtMatch) {
             // Remove the thought part from the content
-            remainingContent = remainingContent.replace(thoughtPattern, "");
+            remainingContent = remainingContent.replace(thoughtPattern, '');
           }
 
           // Look for code blocks in the remaining content
@@ -277,7 +264,7 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
 
           while ((match = codeBlockRegex.exec(remainingContent)) !== null) {
             codeBlocks.push({
-              language: match[1] || "text",
+              language: match[1] || 'text',
               code: match[2].trim(),
             });
           }
@@ -285,7 +272,7 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
           if (codeBlocks.length > 0) {
             extractedContent.codeBlocks = codeBlocks;
             // Remove code blocks from the remaining content
-            remainingContent = remainingContent.replace(codeBlockRegex, "");
+            remainingContent = remainingContent.replace(codeBlockRegex, '');
           }
 
           // Use the cleaned remaining content as message
@@ -296,15 +283,11 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
       }
 
       // For reflection schema-like structure
-      if (
-        text.includes("thought") ||
-        text.includes("facts") ||
-        text.includes("relationships")
-      ) {
-        logger.debug("Attempting to extract reflection schema components");
+      if (text.includes('thought') || text.includes('facts') || text.includes('relationships')) {
+        logger.debug('Attempting to extract reflection schema components');
 
         const result: ReflectionResponse = {
-          thought: "",
+          thought: '',
           facts: [],
           relationships: [],
           rawContent: text,
@@ -315,9 +298,6 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
         if (thoughtMatch) {
           result.thought = thoughtMatch[1].trim();
         }
-
-        // Attempt to extract facts and relationships would go here
-        // This would require more complex parsing logic for arrays
 
         return result;
       }
@@ -332,25 +312,11 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
 
     // Last resort: Return a structured object with the raw text
     logger.debug(
-      "All JSON extraction methods failed, returning structured object with raw content",
+      'All JSON extraction methods failed, returning structured object with raw content'
     );
     return {
-      type: "unstructured_response",
+      type: 'unstructured_response',
       content: text,
     };
   }
 };
-
-// Future config schema for generateObject
-/**
- * Configuration schema for Anthropic plugin.
- * This will be used when we switch to generateObject instead of generateText.
- */
-export const configSchemaComment = `
-// Define a configuration schema for the Anthropics plugin.
-// const configSchema = z.object({
-// 	ANTHROPIC_API_KEY: z.string().min(1, "Anthropic API key is required"),
-// 	ANTHROPIC_SMALL_MODEL: z.string().optional(),
-// 	ANTHROPIC_LARGE_MODEL: z.string().optional(),
-// });
-`;
