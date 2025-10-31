@@ -1,13 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 
 // Mock anthropic plugin directly without importing the real module
-const extractAndParseJSON = vi.fn((x) => ({ parsed: x }));
-const ensureReflectionProperties = vi.fn((obj, isRef) => {
-  // Return the correct format with _reflection as the boolean value from isRef
-  return { ...obj, _reflection: isRef };
-});
-const mockLogger = { debug: vi.fn(), error: vi.fn(), warn: vi.fn(), log: vi.fn() };
-const mockGenerateText = vi.fn();
+const extractAndParseJSON = mock();
+const ensureReflectionProperties = mock();
+const mockLogger = { debug: mock(), error: mock(), warn: mock(), log: mock() };
+const mockGenerateText = mock();
 
 // Create a simplified mock of the anthropic plugin
 const anthropicPlugin = {
@@ -67,9 +64,17 @@ const fakeRuntime = (settings = {}) => ({
 describe('anthropicPlugin', () => {
   beforeEach(() => {
     mockGenerateText.mockReset();
-    Object.values(mockLogger).forEach((fn) => fn.mockReset());
-    extractAndParseJSON.mockClear();
-    ensureReflectionProperties.mockClear();
+    mockGenerateText.mockImplementation(async () => ({ text: '' }));
+    mockLogger.debug.mockReset();
+    mockLogger.error.mockReset();
+    mockLogger.warn.mockReset();
+    mockLogger.log.mockReset();
+    mockLogger.debug.mockImplementation(() => {});
+    mockLogger.error.mockImplementation(() => {});
+    mockLogger.warn.mockImplementation(() => {});
+    mockLogger.log.mockImplementation(() => {});
+    extractAndParseJSON.mockReset();
+    ensureReflectionProperties.mockReset();
   });
 
   it('should export the correct name and config', () => {
@@ -86,26 +91,26 @@ describe('anthropicPlugin', () => {
   });
 
   it('TEXT_SMALL model calls generateText and returns text', async () => {
-    mockGenerateText.mockResolvedValue({ text: 'result' });
+    mockGenerateText.mockImplementation(async () => ({ text: 'result' }));
     const result = await anthropicPlugin.models.TEXT_SMALL(fakeRuntime(), { prompt: 'hi' });
     expect(result).toBe('result');
-    expect(mockGenerateText).toHaveBeenCalled();
+    expect(mockGenerateText.mock.calls.length).toBeGreaterThan(0);
   });
 
   it('TEXT_LARGE model calls generateText and returns text', async () => {
-    mockGenerateText.mockResolvedValue({ text: 'large' });
+    mockGenerateText.mockImplementation(async () => ({ text: 'large' }));
     const result = await anthropicPlugin.models.TEXT_LARGE(fakeRuntime(), { prompt: 'hi' });
     expect(result).toBe('large');
-    expect(mockGenerateText).toHaveBeenCalled();
+    expect(mockGenerateText.mock.calls.length).toBeGreaterThan(0);
   });
 
   it('OBJECT_SMALL model parses and ensures reflection', async () => {
-    mockGenerateText.mockResolvedValue({ text: '{"foo":1}' });
+    mockGenerateText.mockImplementation(async () => ({ text: '{"foo":1}' }));
     const params = { prompt: 'p', schema: { facts: [], relationships: [] } };
 
     // We need to be explicit about what our mocks return
-    extractAndParseJSON.mockReturnValue({ foo: 1 });
-    ensureReflectionProperties.mockReturnValue({ foo: 1, _reflection: true });
+    extractAndParseJSON.mockImplementation(() => ({ foo: 1 } as any));
+    ensureReflectionProperties.mockImplementation(() => ({ foo: 1, _reflection: true } as any));
 
     const result = await anthropicPlugin.models.OBJECT_SMALL(fakeRuntime(), params);
     expect(result).toEqual({ foo: 1, _reflection: true });
@@ -114,7 +119,7 @@ describe('anthropicPlugin', () => {
   });
 
   it('OBJECT_SMALL model throws on parse error', async () => {
-    mockGenerateText.mockResolvedValue({ text: '{"foo":1}' });
+    mockGenerateText.mockImplementation(async () => ({ text: '{"foo":1}' }));
     extractAndParseJSON.mockImplementation(() => {
       throw new Error('bad');
     });
@@ -124,6 +129,6 @@ describe('anthropicPlugin', () => {
       'Invalid JSON returned from Anthropic model'
     );
 
-    expect(mockLogger.error).toHaveBeenCalled();
+    expect(mockLogger.error.mock.calls.length).toBeGreaterThan(0);
   });
 });

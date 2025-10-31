@@ -93,8 +93,6 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
     }
 
     // Check if we have a valid JSON structure with embedded code blocks
-    // This specifically addresses the case where Anthropic returns a valid JSON object
-    // that contains markdown code blocks inside string values
     const isJsonWithCodeBlocks =
       text.trim().startsWith('{') && text.trim().endsWith('}') && text.includes('```');
 
@@ -194,7 +192,6 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
     // Look for JSON structure outside of code blocks
     const extractJSON = (text: string): string | null => {
       // Try to find JSON-like content in the text
-      // This regex looks for content that starts with { and ends with }
       const jsonContentRegex = /(^|\n)\s*(\{[\s\S]*\})\s*($|\n)/;
       const contentMatch = text.match(jsonContentRegex);
 
@@ -302,9 +299,6 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
           result.thought = thoughtMatch[1].trim();
         }
 
-        // Attempt to extract facts and relationships would go here
-        // This would require more complex parsing logic for arrays
-
         return result;
       }
 
@@ -326,17 +320,3 @@ export const extractAndParseJSON = (text: string): ExtractedJSON => {
     };
   }
 };
-
-// Future config schema for generateObject
-/**
- * Configuration schema for Anthropic plugin.
- * This will be used when we switch to generateObject instead of generateText.
- */
-export const configSchemaComment = `
-// Define a configuration schema for the Anthropics plugin.
-// const configSchema = z.object({
-// 	ANTHROPIC_API_KEY: z.string().min(1, "Anthropic API key is required"),
-// 	ANTHROPIC_SMALL_MODEL: z.string().optional(),
-// 	ANTHROPIC_LARGE_MODEL: z.string().optional(),
-// });
-`;
