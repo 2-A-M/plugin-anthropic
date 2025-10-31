@@ -32,24 +32,37 @@ export async function handleTextSmall(
 
   logger.log(`[Anthropic] Using TEXT_SMALL model: ${modelName}`);
 
-  // Prepare provider options
-  const resolvedProviderOptions = providerOptions ?? {};
+  // Deep copy provider options to avoid mutation
+  const resolvedProviderOptions = providerOptions
+    ? JSON.parse(JSON.stringify(providerOptions))
+    : {};
   const agentName = resolvedProviderOptions.agentName;
 
-  // Add CoT budget if configured
+  // Add CoT budget if configured, merging with existing anthropic settings
   const cotBudget = getCoTBudget(runtime, 'small');
   if (cotBudget > 0) {
     resolvedProviderOptions.anthropic = {
+      ...(resolvedProviderOptions.anthropic || {}),
       thinking: { type: 'enabled', budgetTokens: cotBudget },
     };
   }
 
   // Handle temperature/topP conflict - only one can be used
+  // Prioritize topP if explicitly provided, otherwise use temperature
+  const topPExplicitlyProvided = 'topP' in params;
+  const temperatureExplicitlyProvided = 'temperature' in params;
+
   let finalTemperature: number | undefined = temperature;
   let finalTopP: number | undefined = topP;
-  if (temperature === 0.7 && topP !== 0.9) {
+
+  if (topPExplicitlyProvided && temperatureExplicitlyProvided) {
+    // Both provided: prioritize topP per Anthropic best practices
+    finalTemperature = undefined;
+  } else if (topPExplicitlyProvided) {
+    // Only topP provided
     finalTemperature = undefined;
   } else {
+    // Only temperature provided, or neither provided (use temperature default)
     finalTopP = undefined;
   }
 
@@ -108,24 +121,37 @@ export async function handleTextLarge(
 
   logger.log(`[Anthropic] Using TEXT_LARGE model: ${modelName}`);
 
-  // Prepare provider options
-  const resolvedProviderOptions = providerOptions ?? {};
+  // Deep copy provider options to avoid mutation
+  const resolvedProviderOptions = providerOptions
+    ? JSON.parse(JSON.stringify(providerOptions))
+    : {};
   const agentName = resolvedProviderOptions.agentName;
 
-  // Add CoT budget if configured
+  // Add CoT budget if configured, merging with existing anthropic settings
   const cotBudget = getCoTBudget(runtime, 'large');
   if (cotBudget > 0) {
     resolvedProviderOptions.anthropic = {
+      ...(resolvedProviderOptions.anthropic || {}),
       thinking: { type: 'enabled', budgetTokens: cotBudget },
     };
   }
 
   // Handle temperature/topP conflict - only one can be used
+  // Prioritize topP if explicitly provided, otherwise use temperature
+  const topPExplicitlyProvided = 'topP' in params;
+  const temperatureExplicitlyProvided = 'temperature' in params;
+
   let finalTemperature: number | undefined = temperature;
   let finalTopP: number | undefined = topP;
-  if (temperature === 0.7 && topP !== 0.9) {
+
+  if (topPExplicitlyProvided && temperatureExplicitlyProvided) {
+    // Both provided: prioritize topP per Anthropic best practices
+    finalTemperature = undefined;
+  } else if (topPExplicitlyProvided) {
+    // Only topP provided
     finalTemperature = undefined;
   } else {
+    // Only temperature provided, or neither provided (use temperature default)
     finalTopP = undefined;
   }
 
