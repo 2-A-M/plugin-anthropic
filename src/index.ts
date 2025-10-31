@@ -33,6 +33,9 @@ export const anthropicPlugin: Plugin = {
     ANTHROPIC_EXPERIMENTAL_TELEMETRY: process.env.ANTHROPIC_EXPERIMENTAL_TELEMETRY,
     ANTHROPIC_BASE_URL: process.env.ANTHROPIC_BASE_URL,
     ANTHROPIC_BROWSER_BASE_URL: process.env.ANTHROPIC_BROWSER_BASE_URL,
+    ANTHROPIC_COT_BUDGET: process.env.ANTHROPIC_COT_BUDGET,
+    ANTHROPIC_COT_BUDGET_SMALL: process.env.ANTHROPIC_COT_BUDGET_SMALL,
+    ANTHROPIC_COT_BUDGET_LARGE: process.env.ANTHROPIC_COT_BUDGET_LARGE,
   },
   async init(_config, runtime) {
     // Note: We intentionally don't await here because ElizaOS expects

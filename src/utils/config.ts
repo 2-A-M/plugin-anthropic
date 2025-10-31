@@ -84,3 +84,32 @@ export function getExperimentalTelemetry(runtime: IAgentRuntime): boolean {
   );
   return result;
 }
+
+/**
+ * Gets the Chain-of-Thought budget for a specific model size.
+ * Implements fallback hierarchy: model-specific → shared → 0 (disabled)
+ *
+ * @param runtime - The agent runtime environment to check for settings.
+ * @param modelSize - The model size ('small' or 'large')
+ * @returns The CoT budget in tokens, or 0 if disabled
+ */
+export function getCoTBudget(runtime: IAgentRuntime, modelSize: 'small' | 'large'): number {
+  const specificKey = modelSize === 'small' ? 'ANTHROPIC_COT_BUDGET_SMALL' : 'ANTHROPIC_COT_BUDGET_LARGE';
+  const specificValue = getSetting(runtime, specificKey);
+  const sharedValue = getSetting(runtime, 'ANTHROPIC_COT_BUDGET');
+
+  // Try model-specific setting first
+  if (specificValue !== undefined && specificValue !== null && specificValue !== '') {
+    const parsed = parseInt(specificValue);
+    return isNaN(parsed) ? 0 : parsed;
+  }
+
+  // Fall back to shared setting
+  if (sharedValue !== undefined && sharedValue !== null && sharedValue !== '') {
+    const parsed = parseInt(sharedValue);
+    return isNaN(parsed) ? 0 : parsed;
+  }
+
+  // Default to 0 (disabled)
+  return 0;
+}
