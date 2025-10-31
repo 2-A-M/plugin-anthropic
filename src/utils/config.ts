@@ -101,13 +101,13 @@ export function getCoTBudget(runtime: IAgentRuntime, modelSize: 'small' | 'large
   // Try model-specific setting first
   if (specificValue !== undefined && specificValue !== null && specificValue !== '') {
     const parsed = parseInt(specificValue);
-    return isNaN(parsed) ? 0 : parsed;
+    return isNaN(parsed) || parsed < 0 ? 0 : parsed;
   }
 
   // Fall back to shared setting
   if (sharedValue !== undefined && sharedValue !== null && sharedValue !== '') {
     const parsed = parseInt(sharedValue);
-    return isNaN(parsed) ? 0 : parsed;
+    return isNaN(parsed) || parsed < 0 ? 0 : parsed;
   }
 
   // Default to 0 (disabled)
