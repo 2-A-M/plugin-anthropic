@@ -48,21 +48,27 @@ export async function handleTextSmall(
   }
 
   // Handle temperature/topP conflict - only one can be used
-  // Prioritize topP if explicitly provided, otherwise use temperature
-  const topPExplicitlyProvided = 'topP' in params;
-  const temperatureExplicitlyProvided = 'temperature' in params;
+  const topPInParams = 'topP' in params;
+  const temperatureInParams = 'temperature' in params;
 
-  let finalTemperature: number | undefined = temperature;
-  let finalTopP: number | undefined = topP;
+  // Throw error if both are explicitly provided
+  if (topPInParams && temperatureInParams) {
+    const errorMsg = 'Cannot use both temperature and topP parameters simultaneously. ' +
+      'Please provide only one of these parameters.';
+    logger.warn(`[Anthropic] ${errorMsg}`);
+    throw new Error(errorMsg);
+  }
 
-  if (topPExplicitlyProvided && temperatureExplicitlyProvided) {
-    // Both provided: prioritize topP per Anthropic best practices
-    finalTemperature = undefined;
-  } else if (topPExplicitlyProvided) {
-    // Only topP provided
+  let finalTemperature: number | undefined;
+  let finalTopP: number | undefined;
+
+  if (topPInParams) {
+    // topP explicitly provided - use it
+    finalTopP = topP;
     finalTemperature = undefined;
   } else {
-    // Only temperature provided, or neither provided (use temperature default)
+    // Use temperature (either provided or default)
+    finalTemperature = temperature;
     finalTopP = undefined;
   }
 
@@ -137,21 +143,27 @@ export async function handleTextLarge(
   }
 
   // Handle temperature/topP conflict - only one can be used
-  // Prioritize topP if explicitly provided, otherwise use temperature
-  const topPExplicitlyProvided = 'topP' in params;
-  const temperatureExplicitlyProvided = 'temperature' in params;
+  const topPInParams = 'topP' in params;
+  const temperatureInParams = 'temperature' in params;
 
-  let finalTemperature: number | undefined = temperature;
-  let finalTopP: number | undefined = topP;
+  // Throw error if both are explicitly provided
+  if (topPInParams && temperatureInParams) {
+    const errorMsg = 'Cannot use both temperature and topP parameters simultaneously. ' +
+      'Please provide only one of these parameters.';
+    logger.warn(`[Anthropic] ${errorMsg}`);
+    throw new Error(errorMsg);
+  }
 
-  if (topPExplicitlyProvided && temperatureExplicitlyProvided) {
-    // Both provided: prioritize topP per Anthropic best practices
-    finalTemperature = undefined;
-  } else if (topPExplicitlyProvided) {
-    // Only topP provided
+  let finalTemperature: number | undefined;
+  let finalTopP: number | undefined;
+
+  if (topPInParams) {
+    // topP explicitly provided - use it
+    finalTopP = topP;
     finalTemperature = undefined;
   } else {
-    // Only temperature provided, or neither provided (use temperature default)
+    // Use temperature (either provided or default)
+    finalTemperature = temperature;
     finalTopP = undefined;
   }
 
