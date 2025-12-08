@@ -1,6 +1,6 @@
-import type { GenerateTextParams, IAgentRuntime } from '@elizaos/core';
+import type { GenerateTextParams, IAgentRuntime, TextStreamResult } from '@elizaos/core';
 import { logger, ModelType } from '@elizaos/core';
-import { generateText } from 'ai';
+import { generateText, streamText, type LanguageModelUsage } from 'ai';
 import { createAnthropicClient } from '../providers';
 import { getSmallModel, getLargeModel, getExperimentalTelemetry } from '../utils/config';
 import { emitModelUsageEvent } from '../utils/events';
@@ -10,42 +10,44 @@ import { emitModelUsageEvent } from '../utils/events';
  */
 export async function handleTextSmall(
   runtime: IAgentRuntime,
-  {
-    prompt,
-    stopSequences = [],
-    maxTokens,
-    temperature = 0.7,
-    frequencyPenalty = 0.7,
-    presencePenalty = 0.7,
-  }: GenerateTextParams
-): Promise<string> {
+  params: GenerateTextParams
+): Promise<string | TextStreamResult> {
   const anthropic = createAnthropicClient(runtime);
   const modelName = getSmallModel(runtime);
-  const experimentalTelemetry = getExperimentalTelemetry(runtime);
 
   // Use provided maxTokens or default based on model
-  if (maxTokens === undefined) {
-    maxTokens = modelName.includes('-3-') ? 4096 : 8192;
-  }
+  const maxTokens = params.maxTokens ?? (modelName.includes('-3-') ? 4096 : 8192);
 
-  logger.log(`[Anthropic] Using TEXT_SMALL model: ${modelName}`);
+  logger.debug(`[Anthropic] TEXT_SMALL model: ${modelName}`);
 
-  const { text, usage } = await generateText({
+  const generateParams = {
     model: anthropic(modelName),
-    prompt,
+    prompt: params.prompt,
     system: runtime.character.system ?? undefined,
-    temperature,
+    temperature: params.temperature ?? 0.7,
     maxOutputTokens: maxTokens,
-    stopSequences,
-    frequencyPenalty,
-    presencePenalty,
-    experimental_telemetry: { isEnabled: experimentalTelemetry },
-  });
+    stopSequences: params.stopSequences ?? [],
+    frequencyPenalty: params.frequencyPenalty ?? 0.7,
+    presencePenalty: params.presencePenalty ?? 0.7,
+    experimental_telemetry: { isEnabled: getExperimentalTelemetry(runtime) },
+  };
 
-  if (usage) {
-    emitModelUsageEvent(runtime, ModelType.TEXT_SMALL, prompt, usage);
+  if (params.stream) {
+    const result = streamText(generateParams);
+    return {
+      textStream: result.textStream,
+      text: result.text,
+      usage: result.usage.then((u: LanguageModelUsage | undefined) => u ? {
+        promptTokens: u.inputTokens ?? 0,
+        completionTokens: u.outputTokens ?? 0,
+        totalTokens: (u.inputTokens ?? 0) + (u.outputTokens ?? 0),
+      } : undefined),
+      finishReason: result.finishReason,
+    };
   }
 
+  const { text, usage } = await generateText(generateParams);
+  if (usage) emitModelUsageEvent(runtime, ModelType.TEXT_SMALL, params.prompt, usage);
   return text;
 }
 
@@ -54,36 +56,40 @@ export async function handleTextSmall(
  */
 export async function handleTextLarge(
   runtime: IAgentRuntime,
-  {
-    prompt,
-    maxTokens = 8192,
-    stopSequences = [],
-    temperature = 0.7,
-    frequencyPenalty = 0.7,
-    presencePenalty = 0.7,
-  }: GenerateTextParams
-): Promise<string> {
+  params: GenerateTextParams
+): Promise<string | TextStreamResult> {
   const anthropic = createAnthropicClient(runtime);
   const modelName = getLargeModel(runtime);
-  const experimentalTelemetry = getExperimentalTelemetry(runtime);
 
-  logger.log(`[Anthropic] Using TEXT_LARGE model: ${modelName}`);
+  logger.debug(`[Anthropic] TEXT_LARGE model: ${modelName}`);
 
-  const { text, usage } = await generateText({
+  const generateParams = {
     model: anthropic(modelName),
-    prompt,
+    prompt: params.prompt,
     system: runtime.character.system ?? undefined,
-    temperature,
-    maxOutputTokens: maxTokens,
-    stopSequences,
-    frequencyPenalty,
-    presencePenalty,
-    experimental_telemetry: { isEnabled: experimentalTelemetry },
-  });
+    temperature: params.temperature ?? 0.7,
+    maxOutputTokens: params.maxTokens ?? 8192,
+    stopSequences: params.stopSequences ?? [],
+    frequencyPenalty: params.frequencyPenalty ?? 0.7,
+    presencePenalty: params.presencePenalty ?? 0.7,
+    experimental_telemetry: { isEnabled: getExperimentalTelemetry(runtime) },
+  };
 
-  if (usage) {
-    emitModelUsageEvent(runtime, ModelType.TEXT_LARGE, prompt, usage);
+  if (params.stream) {
+    const result = streamText(generateParams);
+    return {
+      textStream: result.textStream,
+      text: result.text,
+      usage: result.usage.then((u: LanguageModelUsage | undefined) => u ? {
+        promptTokens: u.inputTokens ?? 0,
+        completionTokens: u.outputTokens ?? 0,
+        totalTokens: (u.inputTokens ?? 0) + (u.outputTokens ?? 0),
+      } : undefined),
+      finishReason: result.finishReason,
+    };
   }
 
+  const { text, usage } = await generateText(generateParams);
+  if (usage) emitModelUsageEvent(runtime, ModelType.TEXT_LARGE, params.prompt, usage);
   return text;
 }

@@ -162,6 +162,31 @@ export const anthropicPlugin: Plugin = {
             }
           },
         },
+        {
+          name: 'anthropic_test_text_streaming',
+          fn: async (runtime: IAgentRuntime) => {
+            try {
+              const result = await runtime.useModel(ModelType.TEXT_LARGE, {
+                prompt: 'Say hello in 5 words.',
+                stream: true,
+              });
+              let fullText = '';
+              let chunkCount = 0;
+              for await (const chunk of result.textStream) {
+                fullText += chunk;
+                chunkCount++;
+              }
+              if (fullText.length === 0) {
+                throw new Error('Streaming returned empty text');
+              }
+              logger.log({ fullText, chunkCount }, 'Streaming test completed');
+            } catch (error: unknown) {
+              const message = error instanceof Error ? error.message : String(error);
+              logger.error(`Error in test_text_streaming: ${message}`);
+              throw error;
+            }
+          },
+        },
       ],
     },
   ],
