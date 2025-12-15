@@ -1,6 +1,6 @@
 import type { IAgentRuntime, ObjectGenerationParams, ModelTypeName } from '@elizaos/core';
 import { logger, ModelType } from '@elizaos/core';
-import { generateText, type JSONValue } from 'ai';
+import { generateText } from 'ai';
 import { createAnthropicClient } from '../providers';
 import { getSmallModel, getLargeModel } from '../utils/config';
 import { emitModelUsageEvent } from '../utils/events';
@@ -14,7 +14,7 @@ async function generateObjectByModelType(
   params: ObjectGenerationParams,
   modelType: string,
   getModelFn: (runtime: IAgentRuntime) => string
-): Promise<JSONValue> {
+): Promise<Record<string, unknown>> {
   const anthropic = createAnthropicClient(runtime);
   const modelName = getModelFn(runtime);
   logger.log(`[Anthropic] Using ${modelType} model: ${modelName}`);
@@ -64,7 +64,7 @@ async function generateObjectByModelType(
       // Ensure reflection schema has all required properties
       const processedObject = ensureReflectionProperties(jsonObject, isReflection);
 
-      return processedObject as JSONValue;
+      return processedObject as Record<string, unknown>;
     } catch (parseError) {
       logger.error(`Failed to parse JSON from Anthropic response: ${parseError}`);
       logger.error(`Raw response: ${text}`);
@@ -82,7 +82,7 @@ async function generateObjectByModelType(
 export async function handleObjectSmall(
   runtime: IAgentRuntime,
   params: ObjectGenerationParams
-): Promise<JSONValue> {
+): Promise<Record<string, unknown>> {
   return generateObjectByModelType(runtime, params, ModelType.OBJECT_SMALL, getSmallModel);
 }
 
@@ -92,6 +92,6 @@ export async function handleObjectSmall(
 export async function handleObjectLarge(
   runtime: IAgentRuntime,
   params: ObjectGenerationParams
-): Promise<JSONValue> {
+): Promise<Record<string, unknown>> {
   return generateObjectByModelType(runtime, params, ModelType.OBJECT_LARGE, getLargeModel);
 }
