@@ -163,26 +163,44 @@ export const anthropicPlugin: Plugin = {
           },
         },
         {
-          name: 'anthropic_test_text_streaming',
+          name: 'anthropic_test_text_generation_large',
           fn: async (runtime: IAgentRuntime) => {
             try {
               const result = await runtime.useModel(ModelType.TEXT_LARGE, {
                 prompt: 'Say hello in 5 words.',
-                stream: true,
               });
-              let fullText = '';
-              let chunkCount = 0;
-              for await (const chunk of result.textStream) {
-                fullText += chunk;
-                chunkCount++;
+              if (!result || result.length === 0) {
+                throw new Error('Text generation returned empty result');
               }
-              if (fullText.length === 0) {
-                throw new Error('Streaming returned empty text');
-              }
-              logger.log({ fullText, chunkCount }, 'Streaming test completed');
+              logger.log({ result }, 'Text generation test completed');
             } catch (error: unknown) {
               const message = error instanceof Error ? error.message : String(error);
-              logger.error(`Error in test_text_streaming: ${message}`);
+              logger.error(`Error in anthropic_test_text_generation_large: ${message}`);
+              throw error;
+            }
+          },
+        },
+        {
+          name: 'anthropic_test_streaming',
+          fn: async (runtime: IAgentRuntime) => {
+            try {
+              const chunks: string[] = [];
+              const result = await runtime.useModel(ModelType.TEXT_LARGE, {
+                prompt: 'Count from 1 to 5.',
+                onStreamChunk: (chunk: string) => {
+                  chunks.push(chunk);
+                },
+              });
+              if (!result || result.length === 0) {
+                throw new Error('Streaming returned empty result');
+              }
+              if (chunks.length === 0) {
+                throw new Error('No streaming chunks received');
+              }
+              logger.log({ chunks: chunks.length, result: result.substring(0, 50) }, 'Streaming test completed');
+            } catch (error: unknown) {
+              const message = error instanceof Error ? error.message : String(error);
+              logger.error(`Error in anthropic_test_streaming: ${message}`);
               throw error;
             }
           },
