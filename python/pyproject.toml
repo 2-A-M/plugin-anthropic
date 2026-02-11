@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "elizaos-plugin-anthropic"
-version = "2.0.0"
+version = "2.0.0a4"
 description = "elizaOS Anthropic Plugin - Claude API client for text and object generation"
 readme = "README.md"
 license = "MIT"

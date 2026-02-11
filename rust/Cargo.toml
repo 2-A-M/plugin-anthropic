@@ -10,6 +10,8 @@ keywords = ["ai", "agent", "anthropic", "claude", "llm"]
 categories = ["api-bindings", "web-programming"]
 readme = "README.md"
 
+include = ["src/**/*", "Cargo.toml", "README.md", "LICENSE"]
+
 [lib]
 crate-type = ["cdylib", "rlib"]
 

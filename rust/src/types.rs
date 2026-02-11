@@ -32,6 +32,9 @@ pub enum ContentBlock {
     Text {
         /// The text content.
         text: String,
+        /// Optional Anthropic cache-control marker for prompt caching.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        cache_control: Option<CacheControl>,
     },
     /// An image content block.
     Image {
@@ -64,14 +67,43 @@ pub enum ContentBlock {
 impl ContentBlock {
     /// Creates a new text content block.
     pub fn text<S: Into<String>>(text: S) -> Self {
-        Self::Text { text: text.into() }
+        Self::Text {
+            text: text.into(),
+            cache_control: None,
+        }
+    }
+
+    /// Creates a text block with Anthropic cache-control metadata.
+    pub fn text_with_cache_control<S: Into<String>>(text: S, ttl: Option<String>) -> Self {
+        Self::Text {
+            text: text.into(),
+            cache_control: Some(CacheControl::ephemeral(ttl)),
+        }
     }
 
     /// Returns the text content if this is a text block, otherwise None.
     pub fn as_text(&self) -> Option<&str> {
         match self {
-            Self::Text { text } => Some(text),
+            Self::Text { text, .. } => Some(text),
             _ => None,
+        }
+    }
+}
+
+/// Anthropic cache-control marker for prompt caching.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CacheControl {
+    #[serde(rename = "type")]
+    pub control_type: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ttl: Option<String>,
+}
+
+impl CacheControl {
+    pub fn ephemeral(ttl: Option<String>) -> Self {
+        Self {
+            control_type: "ephemeral".to_string(),
+            ttl,
         }
     }
 }
@@ -165,6 +197,8 @@ pub struct TextGenerationParams {
     pub stop_sequences: Option<Vec<String>>,
     /// Budget for extended thinking mode.
     pub thinking_budget: Option<u32>,
+    /// Anthropic prompt-cache TTL ("5m" or "1h").
+    pub cache_control_ttl: Option<String>,
 }
 
 impl TextGenerationParams {
@@ -205,6 +239,12 @@ impl TextGenerationParams {
     /// Sets the budget for extended thinking mode.
     pub fn with_thinking_budget(mut self, budget: u32) -> Self {
         self.thinking_budget = Some(budget);
+        self
+    }
+
+    /// Sets Anthropic prompt-cache TTL ("5m" or "1h").
+    pub fn with_cache_control_ttl<S: Into<String>>(mut self, ttl: S) -> Self {
+        self.cache_control_ttl = Some(ttl.into());
         self
     }
 }
@@ -252,6 +292,8 @@ pub struct ObjectGenerationParams {
     pub temperature: Option<f32>,
     /// Maximum tokens to generate.
     pub max_tokens: Option<u32>,
+    /// Anthropic prompt-cache TTL ("5m" or "1h").
+    pub cache_control_ttl: Option<String>,
 }
 
 #[allow(clippy::derivable_impls)]
@@ -263,6 +305,7 @@ impl Default for ObjectGenerationParams {
             schema: None,
             temperature: Some(0.2),
             max_tokens: None,
+            cache_control_ttl: None,
         }
     }
 }
@@ -293,6 +336,12 @@ impl ObjectGenerationParams {
         self.temperature = Some(temperature);
         self
     }
+
+    /// Sets Anthropic prompt-cache TTL ("5m" or "1h").
+    pub fn with_cache_control_ttl<S: Into<String>>(mut self, ttl: S) -> Self {
+        self.cache_control_ttl = Some(ttl.into());
+        self
+    }
 }
 
 /// Response from a JSON object generation request.
@@ -312,7 +361,7 @@ pub(crate) struct MessagesRequest {
     pub max_tokens: u32,
     pub messages: Vec<Message>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub system: Option<String>,
+    pub system: Option<serde_json::Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub temperature: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -321,6 +370,8 @@ pub(crate) struct MessagesRequest {
     pub stop_sequences: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub metadata: Option<HashMap<String, String>>,
+    #[serde(skip_serializing)]
+    pub cache_control_ttl: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

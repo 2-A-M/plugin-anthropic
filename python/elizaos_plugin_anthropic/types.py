@@ -1,9 +1,7 @@
-from __future__ import annotations
-
 from enum import Enum
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Role(str, Enum):
@@ -22,7 +20,7 @@ class ContentBlock(BaseModel):
     type: str
 
     @classmethod
-    def create_text(cls, content: str) -> TextContentBlock:
+    def create_text(cls, content: str) -> "TextContentBlock":
         return TextContentBlock(type="text", text=content)
 
     def get_text(self) -> str | None:
@@ -34,6 +32,7 @@ class ContentBlock(BaseModel):
 class TextContentBlock(ContentBlock):
     type: str = "text"
     text: str
+    cache_control: dict[str, str] | None = None
 
 
 class ThinkingContentBlock(ContentBlock):
@@ -70,11 +69,11 @@ class Message(BaseModel):
     content: list[ContentBlock]
 
     @classmethod
-    def user(cls, text: str) -> Message:
+    def user(cls, text: str) -> "Message":
         return cls(role=Role.USER, content=[ContentBlock.create_text(text)])
 
     @classmethod
-    def assistant(cls, text: str) -> Message:
+    def assistant(cls, text: str) -> "Message":
         return cls(role=Role.ASSISTANT, content=[ContentBlock.create_text(text)])
 
     def text_content(self) -> str:
@@ -102,17 +101,18 @@ class TextGenerationParams(BaseModel):
     top_p: float | None = None
     stop_sequences: list[str] | None = None
     thinking_budget: int | None = None
+    cache_control_ttl: Literal["5m", "1h"] | None = None
 
-    def with_system(self, system: str) -> TextGenerationParams:
+    def with_system(self, system: str) -> "TextGenerationParams":
         return self.model_copy(update={"system": system})
 
-    def with_max_tokens(self, max_tokens: int) -> TextGenerationParams:
+    def with_max_tokens(self, max_tokens: int) -> "TextGenerationParams":
         return self.model_copy(update={"max_tokens": max_tokens})
 
-    def with_temperature(self, temperature: float) -> TextGenerationParams:
+    def with_temperature(self, temperature: float) -> "TextGenerationParams":
         return self.model_copy(update={"temperature": temperature, "top_p": None})
 
-    def with_top_p(self, top_p: float) -> TextGenerationParams:
+    def with_top_p(self, top_p: float) -> "TextGenerationParams":
         return self.model_copy(update={"top_p": top_p, "temperature": None})
 
 
@@ -130,14 +130,15 @@ class ObjectGenerationParams(BaseModel):
     json_schema: dict[str, Any] | None = None
     temperature: float | None = Field(default=0.2)
     max_tokens: int | None = None
+    cache_control_ttl: Literal["5m", "1h"] | None = None
 
-    def with_system(self, system: str) -> ObjectGenerationParams:
+    def with_system(self, system: str) -> "ObjectGenerationParams":
         return self.model_copy(update={"system": system})
 
-    def with_schema(self, json_schema: dict[str, Any]) -> ObjectGenerationParams:
+    def with_schema(self, json_schema: dict[str, Any]) -> "ObjectGenerationParams":
         return self.model_copy(update={"json_schema": json_schema})
 
-    def with_temperature(self, temperature: float) -> ObjectGenerationParams:
+    def with_temperature(self, temperature: float) -> "ObjectGenerationParams":
         return self.model_copy(update={"temperature": temperature})
 
 
@@ -156,9 +157,9 @@ class MessagesRequest(BaseModel):
     top_p: float | None = None
     stop_sequences: list[str] | None = None
     metadata: dict[str, str] | None = None
+    cache_control_ttl: Literal["5m", "1h"] | None = Field(default=None, exclude=True)
 
-    class Config:
-        populate_by_name = True
+    model_config = ConfigDict(populate_by_name=True)
 
 
 class MessagesResponse(BaseModel):

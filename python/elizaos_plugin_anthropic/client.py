@@ -95,6 +95,7 @@ class AnthropicClient:
             temperature=params.temperature,
             top_p=params.top_p,
             stop_sequences=params.stop_sequences,
+            cache_control_ttl=params.cache_control_ttl,
         )
 
         response = await self._send_request(request)
@@ -153,6 +154,7 @@ class AnthropicClient:
             messages=messages,
             system=system,
             temperature=params.temperature,
+            cache_control_ttl=params.cache_control_ttl,
         )
 
         response = await self._send_request(request)
@@ -169,11 +171,13 @@ class AnthropicClient:
 
     async def _send_request(self, request: MessagesRequest) -> MessagesResponse:
         url = self._config.messages_url
+        request_body = request.model_dump(exclude_none=True)
+        request_body = self._apply_cache_control(request_body, request.cache_control_ttl)
 
         try:
             response = await self._http_client.post(
                 url,
-                json=request.model_dump(exclude_none=True),
+                json=request_body,
             )
         except httpx.TimeoutException as e:
             raise NetworkError(f"Request timed out: {e}") from e
@@ -200,6 +204,46 @@ class AnthropicClient:
             raise ServerError(status_code, error_message)
 
         raise ApiError(error_type, error_message, status_code)
+
+    def _apply_cache_control(
+        self, body: dict[str, Any], cache_control_ttl: str | None
+    ) -> dict[str, Any]:
+        if cache_control_ttl not in ("5m", "1h"):
+            return body
+
+        cache_control = {"type": "ephemeral", "ttl": cache_control_ttl}
+
+        system = body.get("system")
+        if isinstance(system, str) and system.strip():
+            body["system"] = [
+                {
+                    "type": "text",
+                    "text": system,
+                    "cache_control": cache_control,
+                }
+            ]
+        elif isinstance(system, list):
+            for block in system:
+                if (
+                    isinstance(block, dict)
+                    and block.get("type") == "text"
+                    and "cache_control" not in block
+                ):
+                    block["cache_control"] = cache_control
+                    break
+
+        messages = body.get("messages")
+        if isinstance(messages, list) and messages:
+            first_message = messages[0]
+            if isinstance(first_message, dict):
+                content = first_message.get("content")
+                if isinstance(content, list):
+                    for block in content:
+                        if isinstance(block, dict) and block.get("type") == "text":
+                            block.setdefault("cache_control", cache_control)
+                            break
+
+        return body
 
     def _extract_json(self, text: str) -> dict[str, Any]:
         try:

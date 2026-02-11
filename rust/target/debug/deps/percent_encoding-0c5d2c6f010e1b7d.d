@@ -1,6 +1,6 @@
-/Users/shawwalters/eliza-ok/plugins/plugin-anthropic/rust/target/debug/deps/percent_encoding-0c5d2c6f010e1b7d.d: /Users/shawwalters/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/percent-encoding-2.3.2/src/lib.rs /Users/shawwalters/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/percent-encoding-2.3.2/src/ascii_set.rs
+/Users/shawwalters/eliza-workspace/plugins/plugin-anthropic/rust/target/debug/deps/percent_encoding-0c5d2c6f010e1b7d.d: /Users/shawwalters/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/percent-encoding-2.3.2/src/lib.rs /Users/shawwalters/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/percent-encoding-2.3.2/src/ascii_set.rs
 
-/Users/shawwalters/eliza-ok/plugins/plugin-anthropic/rust/target/debug/deps/libpercent_encoding-0c5d2c6f010e1b7d.rmeta: /Users/shawwalters/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/percent-encoding-2.3.2/src/lib.rs /Users/shawwalters/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/percent-encoding-2.3.2/src/ascii_set.rs
+/Users/shawwalters/eliza-workspace/plugins/plugin-anthropic/rust/target/debug/deps/libpercent_encoding-0c5d2c6f010e1b7d.rmeta: /Users/shawwalters/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/percent-encoding-2.3.2/src/lib.rs /Users/shawwalters/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/percent-encoding-2.3.2/src/ascii_set.rs
 
 /Users/shawwalters/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/percent-encoding-2.3.2/src/lib.rs:
 /Users/shawwalters/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/percent-encoding-2.3.2/src/ascii_set.rs:

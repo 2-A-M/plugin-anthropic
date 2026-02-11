@@ -7,6 +7,8 @@ type ModelUsage = {
   inputTokens?: number;
   outputTokens?: number;
   totalTokens?: number;
+  cacheReadInputTokens?: number;
+  cacheCreationInputTokens?: number;
 };
 
 export function emitModelUsageEvent(
@@ -15,10 +17,11 @@ export function emitModelUsageEvent(
   _prompt: string,
   usage: ModelUsage
 ): void {
-  void _prompt; // Explicitly ignoring _prompt as it's not in payload
   const promptTokens = usage.promptTokens ?? usage.inputTokens ?? 0;
   const completionTokens = usage.completionTokens ?? usage.outputTokens ?? 0;
   const totalTokens = usage.totalTokens ?? promptTokens + completionTokens;
+  const cacheRead = usage.cacheReadInputTokens;
+  const cacheWrite = usage.cacheCreationInputTokens;
 
   runtime.emitEvent(EventType.MODEL_USED, {
     runtime,
@@ -28,6 +31,8 @@ export function emitModelUsageEvent(
       prompt: promptTokens,
       completion: completionTokens,
       total: totalTokens,
+      ...(cacheRead !== undefined ? { cacheRead } : {}),
+      ...(cacheWrite !== undefined ? { cacheWrite } : {}),
     },
   });
 }

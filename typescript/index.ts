@@ -1,7 +1,6 @@
 import type {
   GenerateTextParams,
   IAgentRuntime,
-  JsonValue,
   ObjectGenerationParams,
   Plugin,
   TestCase,
@@ -13,6 +12,9 @@ import { handleObjectLarge, handleObjectSmall, handleTextLarge, handleTextSmall 
 import { getApiKeyOptional } from "./utils/config";
 
 export type { PluginConfig } from "./init";
+
+type JsonScalar = string | number | boolean | null;
+type JsonLike = JsonScalar | JsonLike[] | { [key: string]: JsonLike };
 
 const pluginTests = [
   {
@@ -167,17 +169,17 @@ export const anthropicPlugin: Plugin = {
     [ModelType.OBJECT_SMALL]: async (
       runtime: IAgentRuntime,
       params: ObjectGenerationParams
-    ): Promise<Record<string, JsonValue>> => {
+    ): Promise<Record<string, JsonLike>> => {
       const result = await handleObjectSmall(runtime, params);
-      return result as unknown as Record<string, JsonValue>;
+      return result as Record<string, JsonLike>;
     },
 
     [ModelType.OBJECT_LARGE]: async (
       runtime: IAgentRuntime,
       params: ObjectGenerationParams
-    ): Promise<Record<string, JsonValue>> => {
+    ): Promise<Record<string, JsonLike>> => {
       const result = await handleObjectLarge(runtime, params);
-      return result as unknown as Record<string, JsonValue>;
+      return result as Record<string, JsonLike>;
     },
   },
 

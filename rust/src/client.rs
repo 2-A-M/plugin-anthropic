@@ -109,6 +109,7 @@ impl AnthropicClient {
         } else {
             vec![Message::user(&params.prompt)]
         };
+        let cache_control_ttl = params.cache_control_ttl.clone();
 
         let max_tokens = params.max_tokens.unwrap_or(model.default_max_tokens());
 
@@ -116,11 +117,12 @@ impl AnthropicClient {
             model: model.id().to_string(),
             max_tokens,
             messages,
-            system: params.system,
+            system: params.system.map(serde_json::Value::String),
             temperature: params.temperature,
             top_p: params.top_p,
             stop_sequences: params.stop_sequences,
             metadata: None,
+            cache_control_ttl,
         };
 
         let response = self.send_request(&request).await?;
@@ -130,7 +132,7 @@ impl AnthropicClient {
 
         for block in &response.content {
             match block {
-                ContentBlock::Text { text } => text_parts.push(text.clone()),
+                ContentBlock::Text { text, .. } => text_parts.push(text.clone()),
                 ContentBlock::Thinking { thinking } => thinking_parts.push(thinking.clone()),
                 _ => {}
             }
@@ -220,16 +222,18 @@ impl AnthropicClient {
 
         let messages = vec![Message::user(&json_prompt)];
         let max_tokens = params.max_tokens.unwrap_or(model.default_max_tokens());
+        let cache_control_ttl = params.cache_control_ttl.clone();
 
         let request = MessagesRequest {
             model: model.id().to_string(),
             max_tokens,
             messages,
-            system: Some(system),
+            system: Some(serde_json::Value::String(system)),
             temperature: params.temperature,
             top_p: None,
             stop_sequences: None,
             metadata: None,
+            cache_control_ttl,
         };
 
         let response = self.send_request(&request).await?;
@@ -252,8 +256,18 @@ impl AnthropicClient {
 
     async fn send_request(&self, request: &MessagesRequest) -> Result<MessagesResponse> {
         let url = self.config.messages_url();
+        let mut request_body = serde_json::to_value(request)
+            .map_err(|e| AnthropicError::http(format!("Failed to serialize request: {}", e), None))?;
+        if let Some(ttl) = request.cache_control_ttl.as_deref() {
+            Self::apply_cache_control_to_request(&mut request_body, ttl);
+        }
 
-        let response = self.http_client.post(&url).json(request).send().await?;
+        let response = self
+            .http_client
+            .post(&url)
+            .json(&request_body)
+            .send()
+            .await?;
 
         let status = response.status();
 
@@ -280,6 +294,61 @@ impl AnthropicClient {
                 format!("API request failed: {} - {}", status, error_body),
                 Some(status.as_u16()),
             ))
+        }
+    }
+
+    fn apply_cache_control_to_request(request_body: &mut serde_json::Value, ttl: &str) {
+        if ttl != "5m" && ttl != "1h" {
+            return;
+        }
+
+        let cache_control = serde_json::json!({
+            "type": "ephemeral",
+            "ttl": ttl,
+        });
+
+        if let Some(system_value) = request_body.get_mut("system") {
+            if let Some(system_text) = system_value.as_str().map(str::to_string) {
+                *system_value = serde_json::json!([
+                    {
+                        "type": "text",
+                        "text": system_text,
+                        "cache_control": cache_control.clone(),
+                    }
+                ]);
+            } else if let Some(system_blocks) = system_value.as_array_mut() {
+                for block in system_blocks {
+                    if block.get("type").and_then(|value| value.as_str()) == Some("text") {
+                        if let Some(block_map) = block.as_object_mut() {
+                            block_map
+                                .entry("cache_control".to_string())
+                                .or_insert_with(|| cache_control.clone());
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        if let Some(messages) = request_body.get_mut("messages").and_then(|value| value.as_array_mut())
+        {
+            if let Some(first_message) = messages.first_mut() {
+                if let Some(content_blocks) = first_message
+                    .get_mut("content")
+                    .and_then(|value| value.as_array_mut())
+                {
+                    for block in content_blocks {
+                        if block.get("type").and_then(|value| value.as_str()) == Some("text") {
+                            if let Some(block_map) = block.as_object_mut() {
+                                block_map
+                                    .entry("cache_control".to_string())
+                                    .or_insert_with(|| cache_control.clone());
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
         }
     }
 

@@ -30,14 +30,22 @@ export interface TextGenerationParams {
 }
 
 export interface ProviderOptions {
+  [key: string]: JsonValue | undefined;
   readonly agentName?: string;
   readonly anthropic?: AnthropicProviderOptions;
 }
 
 export interface AnthropicProviderOptions {
+  [key: string]: JsonValue | undefined;
   readonly thinking?: {
+    [key: string]: JsonValue | undefined;
     readonly type: "enabled";
     readonly budgetTokens: number;
+  };
+  readonly cacheControl?: {
+    [key: string]: JsonValue | undefined;
+    readonly type: "ephemeral";
+    readonly ttl?: "5m" | "1h";
   };
 }
 
@@ -83,15 +91,15 @@ export type ExtractedJSON =
   | ReflectionResponse
   | UnstructuredResponse;
 
-export type JsonObject = { readonly [key: string]: JsonValue };
+export type JsonObject = { [key: string]: JsonValue };
 
 export type JsonValue =
   | string
   | number
   | boolean
   | null
-  | readonly JsonValue[]
-  | { readonly [key: string]: JsonValue };
+  | JsonValue[]
+  | { [key: string]: JsonValue };
 
 export interface CodeBlockPlaceholder {
   readonly placeholder: string;
@@ -124,6 +132,8 @@ export interface TokenUsage {
   readonly promptTokens: number;
   readonly completionTokens: number;
   readonly totalTokens: number;
+  readonly cacheCreationInputTokens?: number;
+  readonly cacheReadInputTokens?: number;
 }
 
 export interface ModelUsageEventData {
@@ -134,6 +144,8 @@ export interface ModelUsageEventData {
     readonly prompt: number;
     readonly completion: number;
     readonly total: number;
+    readonly cacheRead?: number;
+    readonly cacheWrite?: number;
   };
 }
 

@@ -22,6 +22,33 @@ interface ResolvedTextParams {
   readonly providerOptions: ProviderOptions;
 }
 
+interface GenerateTextParamsWithProviderOptions extends GenerateTextParams {
+  providerOptions?: ProviderOptions;
+}
+
+type AnthropicCacheControl = NonNullable<NonNullable<ProviderOptions["anthropic"]>["cacheControl"]>;
+
+interface AnthropicUsageWithCache {
+  promptTokens?: number;
+  completionTokens?: number;
+  inputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+  cacheReadInputTokens?: number;
+  cacheCreationInputTokens?: number;
+}
+
+function getRuntimeCacheControl(runtime: IAgentRuntime): AnthropicCacheControl | undefined {
+  const ttlSetting = runtime.getSetting("ANTHROPIC_PROMPT_CACHE_TTL");
+  if (typeof ttlSetting === "string") {
+    const ttl = ttlSetting.trim().toLowerCase();
+    if (ttl === "5m" || ttl === "1h") {
+      return { type: "ephemeral", ttl };
+    }
+  }
+  return undefined;
+}
+
 function resolveTextParams(
   params: GenerateTextParams,
   modelName: ModelName,
@@ -32,22 +59,21 @@ function resolveTextParams(
   const frequencyPenalty = params.frequencyPenalty ?? 0.7;
   const presencePenalty = params.presencePenalty ?? 0.7;
 
-  const rawParams = params as unknown as Record<string, unknown>;
-  const topPExplicit = "topP" in rawParams;
-  const temperatureExplicit = "temperature" in rawParams;
-
-  if (topPExplicit && temperatureExplicit) {
-    throw new Error(
-      "Cannot use both temperature and topP parameters simultaneously. " +
-        "Anthropic's API only supports one at a time. Please provide only one."
-    );
-  }
+  const hasTopP = params.topP !== undefined;
+  const hasTemperature = params.temperature !== undefined;
 
   let temperature: number | undefined;
   let topP: number | undefined;
 
-  if (topPExplicit) {
-    topP = params.topP ?? 0.9;
+  if (hasTopP && hasTemperature) {
+    // Anthropic only supports one at a time; prefer temperature, drop topP
+    logger.warn(
+      "[Anthropic] Both temperature and topP provided; using temperature only (Anthropic API limitation)."
+    );
+    temperature = params.temperature;
+    topP = undefined;
+  } else if (hasTopP) {
+    topP = params.topP;
     temperature = undefined;
   } else {
     temperature = params.temperature ?? 0.7;
@@ -57,18 +83,28 @@ function resolveTextParams(
   const defaultMaxTokens = modelName.includes("-3-") ? 4096 : 8192;
   const maxTokens = params.maxTokens ?? defaultMaxTokens;
 
-  const rawProviderOptions = rawParams["providerOptions"] as ProviderOptions | undefined;
-  const providerOptions: ProviderOptions = rawProviderOptions
-    ? JSON.parse(JSON.stringify(rawProviderOptions))
+  const rawProviderOptions = (
+    params as GenerateTextParamsWithProviderOptions
+  ).providerOptions;
+  const baseProviderOptions: ProviderOptions = rawProviderOptions
+    ? {
+        ...rawProviderOptions,
+        anthropic: rawProviderOptions.anthropic
+          ? { ...rawProviderOptions.anthropic }
+          : undefined,
+      }
     : {};
 
-  if (cotBudget > 0) {
-    const existingAnthropic = providerOptions.anthropic ?? {};
-    (providerOptions as { anthropic: Record<string, unknown> }).anthropic = {
-      ...existingAnthropic,
-      thinking: { type: "enabled", budgetTokens: cotBudget },
-    };
-  }
+  const providerOptions: ProviderOptions =
+    cotBudget > 0
+      ? {
+          ...baseProviderOptions,
+          anthropic: {
+            ...(baseProviderOptions.anthropic ?? {}),
+            thinking: { type: "enabled", budgetTokens: cotBudget },
+          },
+        }
+      : baseProviderOptions;
 
   return {
     prompt,
@@ -96,6 +132,20 @@ async function generateTextWithModel(
   logger.log(`[Anthropic] Using ${modelType} model: ${modelName}`);
 
   const resolved = resolveTextParams(params, modelName, cotBudget);
+  const runtimeCacheControl = getRuntimeCacheControl(runtime);
+  const providerOptions: ProviderOptions = {
+    ...resolved.providerOptions,
+    anthropic: {
+      ...(resolved.providerOptions.anthropic ?? {}),
+      ...(!resolved.providerOptions.anthropic?.cacheControl &&
+      runtimeCacheControl
+        ? { cacheControl: runtimeCacheControl }
+        : {}),
+    },
+  };
+  const anthropicProviderOptions = providerOptions.anthropic
+    ? { anthropic: providerOptions.anthropic }
+    : undefined;
 
   const agentName = resolved.providerOptions.agentName;
   const telemetryConfig = {
@@ -106,7 +156,7 @@ async function generateTextWithModel(
 
   const generateParams = {
     model: anthropic(modelName),
-    prompt: resolved.prompt,
+    messages: [{ role: "user" as const, content: resolved.prompt }],
     system: runtime.character.system ?? undefined,
     temperature: resolved.temperature,
     stopSequences: resolved.stopSequences as string[],
@@ -115,12 +165,20 @@ async function generateTextWithModel(
     experimental_telemetry: telemetryConfig,
     maxTokens: resolved.maxTokens,
     topP: resolved.topP,
+    ...(anthropicProviderOptions
+      ? { providerOptions: anthropicProviderOptions }
+      : {}),
   };
 
-  const { text, usage } = await generateText(generateParams as Parameters<typeof generateText>[0]);
+  const { text, usage } = await generateText(generateParams);
 
   if (usage) {
-    emitModelUsageEvent(runtime, modelType, resolved.prompt, usage);
+    emitModelUsageEvent(
+      runtime,
+      modelType,
+      resolved.prompt,
+      usage as AnthropicUsageWithCache,
+    );
   }
 
   return text;
