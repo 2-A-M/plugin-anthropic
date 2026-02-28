@@ -56,7 +56,7 @@ export function getApiKey(runtime: IAgentRuntime): string | undefined {
  * @returns The configured small model name
  */
 export function getSmallModel(runtime: IAgentRuntime): string {
-  return getSetting(runtime, 'ANTHROPIC_SMALL_MODEL', 'claude-3-5-haiku-20241022') as string;
+  return getSetting(runtime, 'ANTHROPIC_SMALL_MODEL', 'claude-haiku-4-5-20251001') as string;
 }
 
 /**
