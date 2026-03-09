@@ -59,7 +59,7 @@
     "typescript": "^5.9.3"
   },
   "peerDependencies": {
-    "@elizaos/core": "next"
+    "@elizaos/core": "alpha"
   },
   "agentConfig": {
     "pluginType": "elizaos:plugin:1.0.0",
