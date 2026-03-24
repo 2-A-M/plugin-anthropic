@@ -6,7 +6,7 @@
 
 use elizaos_plugin_anthropic::{
     AnthropicClient, AnthropicConfig, AnthropicError, ContentBlock, Message, Model, ModelSize,
-    ObjectGenerationParams, Role, TextGenerationParams, TextGenerationResponse,
+    ObjectGenerationParams, Role, TextGenerationParams,
 };
 
 // ============================================================================
@@ -50,7 +50,7 @@ fn test_config_builder_chain() {
 
     assert_eq!(config.base_url(), "https://custom.proxy.com");
     assert_eq!(config.timeout_seconds(), 120);
-    assert_eq!(config.small_model().id(), Model::CLAUDE_3_5_HAIKU);
+    assert_eq!(config.small_model().id(), Model::CLAUDE_HAIKU_4_5);
     assert_eq!(config.large_model().id(), Model::CLAUDE_SONNET_4);
 }
 
@@ -75,6 +75,10 @@ fn test_config_messages_url() {
 
 #[test]
 fn test_model_size_inference() {
+    let haiku_latest = Model::new(Model::CLAUDE_HAIKU_4_5).unwrap();
+    assert_eq!(haiku_latest.size(), ModelSize::Small);
+    assert!(haiku_latest.is_small());
+
     let haiku = Model::new(Model::CLAUDE_3_5_HAIKU).unwrap();
     assert_eq!(haiku.size(), ModelSize::Small);
     assert!(haiku.is_small());
@@ -83,6 +87,9 @@ fn test_model_size_inference() {
     let sonnet = Model::new(Model::CLAUDE_SONNET_4).unwrap();
     assert_eq!(sonnet.size(), ModelSize::Large);
     assert!(sonnet.is_large());
+
+    let opus_latest = Model::new(Model::CLAUDE_OPUS_4).unwrap();
+    assert_eq!(opus_latest.size(), ModelSize::Large);
 
     let opus = Model::new(Model::CLAUDE_3_OPUS).unwrap();
     assert_eq!(opus.size(), ModelSize::Large);
@@ -94,12 +101,16 @@ fn test_model_max_tokens_inference() {
     let claude3_haiku = Model::new(Model::CLAUDE_3_HAIKU).unwrap();
     assert_eq!(claude3_haiku.default_max_tokens(), 4096);
 
-    // Claude 3.5+ models default to 8192
+    // Claude Haiku 4.5 defaults to its 64k output ceiling
+    let claude45_haiku = Model::new(Model::CLAUDE_HAIKU_4_5).unwrap();
+    assert_eq!(claude45_haiku.default_max_tokens(), 64_000);
+
+    // Claude 3.5 models default to 8192
     let claude35_haiku = Model::new(Model::CLAUDE_3_5_HAIKU).unwrap();
     assert_eq!(claude35_haiku.default_max_tokens(), 8192);
 
     let sonnet4 = Model::new(Model::CLAUDE_SONNET_4).unwrap();
-    assert_eq!(sonnet4.default_max_tokens(), 8192);
+    assert_eq!(sonnet4.default_max_tokens(), 64_000);
 }
 
 #[test]
@@ -110,14 +121,14 @@ fn test_model_empty_id_rejected() {
 
 #[test]
 fn test_model_display() {
-    let model = Model::new("claude-sonnet-4-20250514").unwrap();
-    assert_eq!(format!("{}", model), "claude-sonnet-4-20250514");
+    let model = Model::new("claude-sonnet-4-6").unwrap();
+    assert_eq!(format!("{}", model), "claude-sonnet-4-6");
 }
 
 #[test]
 fn test_model_defaults() {
     let small = Model::small();
-    assert_eq!(small.id(), Model::CLAUDE_3_5_HAIKU);
+    assert_eq!(small.id(), Model::CLAUDE_HAIKU_4_5);
     assert_eq!(small.size(), ModelSize::Small);
 
     let large = Model::large();

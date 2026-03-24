@@ -256,8 +256,9 @@ impl AnthropicClient {
 
     async fn send_request(&self, request: &MessagesRequest) -> Result<MessagesResponse> {
         let url = self.config.messages_url();
-        let mut request_body = serde_json::to_value(request)
-            .map_err(|e| AnthropicError::http(format!("Failed to serialize request: {}", e), None))?;
+        let mut request_body = serde_json::to_value(request).map_err(|e| {
+            AnthropicError::http(format!("Failed to serialize request: {}", e), None)
+        })?;
         if let Some(ttl) = request.cache_control_ttl.as_deref() {
             Self::apply_cache_control_to_request(&mut request_body, ttl);
         }
@@ -330,7 +331,9 @@ impl AnthropicClient {
             }
         }
 
-        if let Some(messages) = request_body.get_mut("messages").and_then(|value| value.as_array_mut())
+        if let Some(messages) = request_body
+            .get_mut("messages")
+            .and_then(|value| value.as_array_mut())
         {
             if let Some(first_message) = messages.first_mut() {
                 if let Some(content_blocks) = first_message

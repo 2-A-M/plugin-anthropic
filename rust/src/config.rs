@@ -26,8 +26,8 @@ impl AnthropicConfig {
     /// Uses default values for all other settings:
     /// - Base URL: `https://api.anthropic.com`
     /// - API Version: `2023-06-01`
-    /// - Small Model: Claude 3.5 Haiku
-    /// - Large Model: Claude Sonnet 4
+    /// - Small Model: Claude Haiku 4.5
+    /// - Large Model: Claude Sonnet 4.6
     /// - Timeout: 60 seconds
     ///
     /// # Errors

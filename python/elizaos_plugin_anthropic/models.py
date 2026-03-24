@@ -12,10 +12,12 @@ class ModelSize(Enum):
 
 
 class Model:
+    CLAUDE_HAIKU_4_5: Final[str] = "claude-haiku-4-5-20251001"
     CLAUDE_3_5_HAIKU: Final[str] = "claude-3-5-haiku-20241022"
     CLAUDE_3_HAIKU: Final[str] = "claude-3-haiku-20240307"
-    CLAUDE_SONNET_4: Final[str] = "claude-sonnet-4-20250514"
+    CLAUDE_SONNET_4: Final[str] = "claude-sonnet-4-6"
     CLAUDE_3_5_SONNET: Final[str] = "claude-3-5-sonnet-20241022"
+    CLAUDE_OPUS_4: Final[str] = "claude-opus-4-6"
     CLAUDE_3_OPUS: Final[str] = "claude-3-opus-20240229"
 
     _id: str
@@ -32,7 +34,7 @@ class Model:
 
     @classmethod
     def small(cls) -> Model:
-        return cls(cls.CLAUDE_3_5_HAIKU)
+        return cls(cls.CLAUDE_HAIKU_4_5)
 
     @classmethod
     def large(cls) -> Model:
@@ -67,7 +69,15 @@ class Model:
 
     @staticmethod
     def _infer_max_tokens(model_id: str) -> int:
-        if "-3-" in model_id and "-3-5-" not in model_id:
+        model_id_lower = model_id.lower()
+
+        if "claude-opus-4-6" in model_id_lower:
+            return 128000
+        if "claude-sonnet-4-6" in model_id_lower or "claude-haiku-4-5" in model_id_lower:
+            return 64000
+        if "-3-5-" in model_id_lower:
+            return 8192
+        if "-3-" in model_id_lower:
             return 4096
         return 8192
 

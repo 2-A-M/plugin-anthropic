@@ -1,14 +1,22 @@
 import type {
   GenerateTextParams,
   IAgentRuntime,
+  ImageDescriptionParams,
   ObjectGenerationParams,
   Plugin,
   TestCase,
   TestSuite,
+  TextStreamResult,
 } from "@elizaos/core";
 import { logger, ModelType } from "@elizaos/core";
 import { initializeAnthropic, type PluginConfig } from "./init";
-import { handleObjectLarge, handleObjectSmall, handleTextLarge, handleTextSmall } from "./models";
+import {
+  handleImageDescription,
+  handleObjectLarge,
+  handleObjectSmall,
+  handleTextLarge,
+  handleTextSmall,
+} from "./models";
 import { getApiKeyOptional } from "./utils/config";
 
 export type { PluginConfig } from "./init";
@@ -56,6 +64,29 @@ const pluginTests = [
           }
 
           logger.log({ text }, "generated with test_text_large");
+        },
+      },
+      {
+        name: "anthropic_test_streaming",
+        fn: async (runtime: IAgentRuntime) => {
+          const chunks: string[] = [];
+          const result = await runtime.useModel(ModelType.TEXT_LARGE, {
+            prompt: "Count from 1 to 5 in five short chunks.",
+            stream: true,
+            onStreamChunk: (chunk: string) => {
+              chunks.push(chunk);
+            },
+          });
+
+          if (typeof result !== "string" || result.length === 0) {
+            throw new Error("Failed to generate streaming text: empty response");
+          }
+
+          if (chunks.length === 0) {
+            throw new Error("Failed to stream text: no chunks received");
+          }
+
+          logger.log({ chunks: chunks.length, text: result }, "generated with test_streaming");
         },
       },
       {
@@ -133,7 +164,7 @@ const env = getProcessEnv();
 
 export const anthropicPlugin: Plugin = {
   name: "anthropic",
-  description: "Anthropic plugin (supports text and object generation)",
+  description: "Anthropic plugin (supports text, object, and image description generation)",
 
   config: {
     ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY ?? null,
@@ -155,15 +186,22 @@ export const anthropicPlugin: Plugin = {
     [ModelType.TEXT_SMALL]: async (
       runtime: IAgentRuntime,
       params: GenerateTextParams
-    ): Promise<string> => {
+    ): Promise<string | TextStreamResult> => {
       return handleTextSmall(runtime, params);
     },
 
     [ModelType.TEXT_LARGE]: async (
       runtime: IAgentRuntime,
       params: GenerateTextParams
-    ): Promise<string> => {
+    ): Promise<string | TextStreamResult> => {
       return handleTextLarge(runtime, params);
+    },
+
+    [ModelType.IMAGE_DESCRIPTION]: async (
+      runtime: IAgentRuntime,
+      params: ImageDescriptionParams | string
+    ): Promise<{ title: string; description: string }> => {
+      return handleImageDescription(runtime, params);
     },
 
     [ModelType.OBJECT_SMALL]: async (

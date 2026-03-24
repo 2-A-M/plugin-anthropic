@@ -6,10 +6,9 @@
  */
 
 import type { IAgentRuntime, UUID } from "@elizaos/core";
-import { AgentRuntime } from "@elizaos/core";
+import { AgentRuntime, ModelType } from "@elizaos/core";
 import { v4 as uuidv4 } from "uuid";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createTestDatabaseAdapter } from "../../../../../eliza/packages/typescript/src/bootstrap/__tests__/test-utils";
 
 // Check if we have an API key before running tests
 const API_KEY = process.env.ANTHROPIC_API_KEY;
@@ -18,6 +17,7 @@ const shouldSkip = !API_KEY;
 // Dynamic import to avoid errors when API key is missing
 let createAnthropicClient: typeof import("../../providers/anthropic").createAnthropicClient;
 let createAnthropicClientWithTopPSupport: typeof import("../../providers/anthropic").createAnthropicClientWithTopPSupport;
+let createTestDatabaseAdapter: typeof import("../../../../../eliza/packages/typescript/src/__tests__/test-utils").createTestDatabaseAdapter;
 let extractAndParseJSON: typeof import("../../utils/json").extractAndParseJSON;
 let getSmallModel: typeof import("../../utils/config").getSmallModel;
 let getLargeModel: typeof import("../../utils/config").getLargeModel;
@@ -51,6 +51,11 @@ let runtime: IAgentRuntime;
 
 beforeAll(async () => {
   if (!shouldSkip) {
+    const testUtils = await import(
+      "../../../../../eliza/packages/typescript/src/__tests__/test-utils"
+    );
+    createTestDatabaseAdapter = testUtils.createTestDatabaseAdapter;
+
     const providers = await import("../../providers/anthropic");
     createAnthropicClient = providers.createAnthropicClient;
     createAnthropicClientWithTopPSupport = providers.createAnthropicClientWithTopPSupport;
@@ -146,6 +151,22 @@ describe.skipIf(shouldSkip)("Anthropic Integration Tests", () => {
       expect(text).toBeDefined();
       // Should stop before or at 5
       expect(text).not.toContain("6");
+    });
+
+    it("should stream text with the large model", async () => {
+      const chunks: string[] = [];
+
+      const result = await runtime.useModel(ModelType.TEXT_LARGE, {
+        prompt: "Count from 1 to 5 with commas between each number.",
+        stream: true,
+        onStreamChunk: (chunk: string) => {
+          chunks.push(chunk);
+        },
+      });
+
+      expect(typeof result).toBe("string");
+      expect(result.length).toBeGreaterThan(0);
+      expect(chunks.length).toBeGreaterThan(0);
     });
   });
 

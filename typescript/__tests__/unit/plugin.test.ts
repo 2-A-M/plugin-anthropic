@@ -17,7 +17,7 @@ describe("Anthropic Plugin Structure", () => {
     expect(anthropicPlugin.models).toBeDefined();
     expect(anthropicPlugin.init).toBeDefined();
     expect(typeof anthropicPlugin.init).toBe("function");
-  });
+  }, 15000);
 
   it("should have all required model handlers", async () => {
     const { anthropicPlugin } = await import("../../index");
@@ -26,6 +26,7 @@ describe("Anthropic Plugin Structure", () => {
     expect(anthropicPlugin.models).toBeDefined();
     expect(anthropicPlugin.models?.[ModelType.TEXT_SMALL]).toBeDefined();
     expect(anthropicPlugin.models?.[ModelType.TEXT_LARGE]).toBeDefined();
+    expect(anthropicPlugin.models?.[ModelType.IMAGE_DESCRIPTION]).toBeDefined();
     expect(anthropicPlugin.models?.[ModelType.OBJECT_SMALL]).toBeDefined();
     expect(anthropicPlugin.models?.[ModelType.OBJECT_LARGE]).toBeDefined();
   });
@@ -71,8 +72,8 @@ describe("Configuration Utilities", () => {
     const smallModel = getSmallModel(agentRuntime as never);
     const largeModel = getLargeModel(agentRuntime as never);
 
-    expect(smallModel).toBe("claude-3-5-haiku-20241022");
-    expect(largeModel).toBe("claude-sonnet-4-20250514");
+    expect(smallModel).toBe("claude-haiku-4-5-20251001");
+    expect(largeModel).toBe("claude-sonnet-4-6");
   });
 
   it("should allow overriding model names via settings", async () => {

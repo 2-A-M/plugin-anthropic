@@ -1,6 +1,6 @@
 {
 	"name": "@elizaos/plugin-anthropic",
-	"version": "2.0.0-alpha.7",
+	"version": "2.0.0-alpha.8",
 	"type": "module",
 	"main": "dist/node/index.node.js",
 	"module": "dist/node/index.node.js",
@@ -79,14 +79,14 @@
 				"type": "string",
 				"description": "Override the default Anthropic small model identifier used by the plugin",
 				"required": false,
-				"default": "claude-3-5-haiku-20241022",
+				"default": "claude-haiku-4-5-20251001",
 				"sensitive": false
 			},
 			"ANTHROPIC_LARGE_MODEL": {
 				"type": "string",
 				"description": "Override the default Anthropic large model identifier used by the plugin",
 				"required": false,
-				"default": "claude-sonnet-4-20250514",
+				"default": "claude-sonnet-4-6",
 				"sensitive": false
 			},
 			"ANTHROPIC_EXPERIMENTAL_TELEMETRY": {

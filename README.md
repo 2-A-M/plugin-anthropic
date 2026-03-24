@@ -1,6 +1,6 @@
 # @elizaos/plugin-anthropic
 
-A multi-language Anthropic Claude API client for elizaOS, providing text generation and structured JSON object generation capabilities.
+A multi-language Anthropic Claude API client for elizaOS, providing text generation, streaming, image description, and structured JSON object generation capabilities.
 
 ## 🌐 Multi-Language Support
 
@@ -16,7 +16,8 @@ All implementations share the same API design and behavior.
 
 ## Features
 
-- 🚀 **Text Generation** - Generate text with Claude models (small/large)
+- 🚀 **Text Generation** - Generate text with Claude models (small/large), including streaming
+- 🖼️ **Image Description** - Generate titles and descriptions from image URLs
 - 📋 **Object Generation** - Generate structured JSON objects with validation
 - 🔒 **Strong Types** - No `any` or `unknown` types, full type safety
 - ⚡ **Fail Fast** - Immediate errors on invalid input, no silent failures
@@ -113,8 +114,8 @@ All implementations use the same environment variables:
 | ---------------------------------- | -------- | --------------------------- | --------------------------------------- |
 | `ANTHROPIC_API_KEY`                | **Yes**  | -                           | Your Anthropic API key                  |
 | `ANTHROPIC_BASE_URL`               | No       | `https://api.anthropic.com` | API base URL                            |
-| `ANTHROPIC_SMALL_MODEL`            | No       | `claude-3-5-haiku-20241022` | Small model ID                          |
-| `ANTHROPIC_LARGE_MODEL`            | No       | `claude-sonnet-4-20250514`  | Large model ID                          |
+| `ANTHROPIC_SMALL_MODEL`            | No       | `claude-haiku-4-5-20251001` | Small model ID                          |
+| `ANTHROPIC_LARGE_MODEL`            | No       | `claude-sonnet-4-6`         | Large model ID                          |
 | `ANTHROPIC_TIMEOUT_SECONDS`        | No       | `60`                        | Request timeout                         |
 | `ANTHROPIC_EXPERIMENTAL_TELEMETRY` | No       | `false`                     | Enable telemetry (TS only)              |
 | `ANTHROPIC_COT_BUDGET`             | No       | `0`                         | Chain-of-thought token budget (TS only) |
@@ -123,10 +124,11 @@ All implementations use the same environment variables:
 
 | Model ID                     | Size  | Description          |
 | ---------------------------- | ----- | -------------------- |
-| `claude-3-5-haiku-20241022`  | Small | Fast and efficient   |
-| `claude-sonnet-4-20250514`   | Large | Most capable         |
-| `claude-3-5-sonnet-20241022` | Large | Balanced performance |
-| `claude-3-opus-20240229`     | Large | Previous flagship    |
+| `claude-haiku-4-5-20251001` | Small | Fastest current Claude model |
+| `claude-sonnet-4-6`         | Large | Default large model          |
+| `claude-opus-4-6`           | Large | Most capable current model   |
+| `claude-3-5-sonnet-20241022` | Large | Legacy Claude 3.5 Sonnet     |
+| `claude-3-opus-20240229`     | Large | Legacy Claude 3 Opus         |
 
 ## API Reference
 
@@ -134,6 +136,7 @@ All implementations use the same environment variables:
 
 - `TEXT_SMALL` - Text generation with small model
 - `TEXT_LARGE` - Text generation with large model
+- `IMAGE_DESCRIPTION` - Image analysis with title and description output
 - `OBJECT_SMALL` - JSON generation with small model
 - `OBJECT_LARGE` - JSON generation with large model
 
@@ -147,6 +150,7 @@ All implementations use the same environment variables:
 | `temperature`   | number?   | Randomness (0-1, can't use with topP)         |
 | `topP`          | number?   | Nucleus sampling (can't use with temperature) |
 | `stopSequences` | string[]? | Stop generation at these sequences            |
+| `stream`        | boolean?  | Return a streaming text result when `true`    |
 
 ### Object Generation Parameters
 

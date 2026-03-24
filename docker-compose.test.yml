@@ -20,8 +20,8 @@ services:
       target: typescript
     environment:
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
-      - ANTHROPIC_SMALL_MODEL=${ANTHROPIC_SMALL_MODEL:-claude-3-5-haiku-20241022}
-      - ANTHROPIC_LARGE_MODEL=${ANTHROPIC_LARGE_MODEL:-claude-sonnet-4-20250514}
+      - ANTHROPIC_SMALL_MODEL=${ANTHROPIC_SMALL_MODEL:-claude-haiku-4-5-20251001}
+      - ANTHROPIC_LARGE_MODEL=${ANTHROPIC_LARGE_MODEL:-claude-sonnet-4-6}
     volumes:
       - ./typescript:/app/typescript:ro
       - ./package.json:/app/package.json:ro
@@ -38,8 +38,8 @@ services:
       target: rust
     environment:
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
-      - ANTHROPIC_SMALL_MODEL=${ANTHROPIC_SMALL_MODEL:-claude-3-5-haiku-20241022}
-      - ANTHROPIC_LARGE_MODEL=${ANTHROPIC_LARGE_MODEL:-claude-sonnet-4-20250514}
+      - ANTHROPIC_SMALL_MODEL=${ANTHROPIC_SMALL_MODEL:-claude-haiku-4-5-20251001}
+      - ANTHROPIC_LARGE_MODEL=${ANTHROPIC_LARGE_MODEL:-claude-sonnet-4-6}
     volumes:
       - ./rust:/app/rust:ro
     command: ["cargo", "test", "--features", "native", "--", "--ignored"]
@@ -56,8 +56,8 @@ services:
       target: python
     environment:
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
-      - ANTHROPIC_SMALL_MODEL=${ANTHROPIC_SMALL_MODEL:-claude-3-5-haiku-20241022}
-      - ANTHROPIC_LARGE_MODEL=${ANTHROPIC_LARGE_MODEL:-claude-sonnet-4-20250514}
+      - ANTHROPIC_SMALL_MODEL=${ANTHROPIC_SMALL_MODEL:-claude-haiku-4-5-20251001}
+      - ANTHROPIC_LARGE_MODEL=${ANTHROPIC_LARGE_MODEL:-claude-sonnet-4-6}
     volumes:
       - ./python:/app/python:ro
     command: ["pytest", "-m", "integration", "-v"]

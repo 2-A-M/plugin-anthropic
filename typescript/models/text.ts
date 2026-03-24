@@ -1,6 +1,6 @@
-import type { GenerateTextParams, IAgentRuntime } from "@elizaos/core";
+import type { GenerateTextParams, IAgentRuntime, TextStreamResult } from "@elizaos/core";
 import { logger, ModelType } from "@elizaos/core";
-import { generateText } from "ai";
+import { generateText, streamText } from "ai";
 import { createAnthropicClientWithTopPSupport } from "../providers";
 import type { ModelName, ModelSize, ProviderOptions } from "../types";
 import {
@@ -10,6 +10,7 @@ import {
   getSmallModel,
 } from "../utils/config";
 import { emitModelUsageEvent } from "../utils/events";
+import { executeWithRetry, formatModelError } from "../utils/retry";
 
 interface ResolvedTextParams {
   readonly prompt: string;
@@ -37,6 +38,8 @@ interface AnthropicUsageWithCache {
   cacheReadInputTokens?: number;
   cacheCreationInputTokens?: number;
 }
+
+type TextModelType = typeof ModelType.TEXT_SMALL | typeof ModelType.TEXT_LARGE;
 
 function getRuntimeCacheControl(runtime: IAgentRuntime): AnthropicCacheControl | undefined {
   const ttlSetting = runtime.getSetting("ANTHROPIC_PROMPT_CACHE_TTL");
@@ -119,8 +122,8 @@ async function generateTextWithModel(
   params: GenerateTextParams,
   modelName: ModelName,
   modelSize: ModelSize,
-  modelType: typeof ModelType.TEXT_SMALL | typeof ModelType.TEXT_LARGE
-): Promise<string> {
+  modelType: TextModelType
+): Promise<string | TextStreamResult> {
   const anthropic = createAnthropicClientWithTopPSupport(runtime);
   const experimentalTelemetry = getExperimentalTelemetry(runtime);
   const cotBudget = getCoTBudget(runtime, modelSize);
@@ -163,19 +166,60 @@ async function generateTextWithModel(
     ...(anthropicProviderOptions ? { providerOptions: anthropicProviderOptions } : {}),
   };
 
-  const { text, usage } = await generateText(generateParams);
+  const operationName = `${modelType} request using ${modelName}`;
 
-  if (usage) {
-    emitModelUsageEvent(runtime, modelType, resolved.prompt, usage as AnthropicUsageWithCache);
+  if (params.stream) {
+    try {
+      const streamResult = streamText(generateParams);
+      return {
+        textStream: streamResult.textStream,
+        text: Promise.resolve(streamResult.text),
+        usage: Promise.resolve(streamResult.usage).then((usage) => {
+          if (!usage) {
+            return undefined;
+          }
+
+          emitModelUsageEvent(
+            runtime,
+            modelType,
+            resolved.prompt,
+            usage as AnthropicUsageWithCache
+          );
+          const promptTokens = usage.inputTokens ?? 0;
+          const completionTokens = usage.outputTokens ?? 0;
+
+          return {
+            promptTokens,
+            completionTokens,
+            totalTokens: usage.totalTokens ?? promptTokens + completionTokens,
+          };
+        }),
+        finishReason: Promise.resolve(streamResult.finishReason) as Promise<string | undefined>,
+      };
+    } catch (error) {
+      throw formatModelError(operationName, error);
+    }
   }
 
-  return text;
+  try {
+    const { text, usage } = await executeWithRetry(operationName, () =>
+      generateText(generateParams)
+    );
+
+    if (usage) {
+      emitModelUsageEvent(runtime, modelType, resolved.prompt, usage as AnthropicUsageWithCache);
+    }
+
+    return text;
+  } catch (error) {
+    throw formatModelError(operationName, error);
+  }
 }
 
 export async function handleTextSmall(
   runtime: IAgentRuntime,
   params: GenerateTextParams
-): Promise<string> {
+): Promise<string | TextStreamResult> {
   const modelName = getSmallModel(runtime);
   return generateTextWithModel(runtime, params, modelName, "small", ModelType.TEXT_SMALL);
 }
@@ -183,7 +227,7 @@ export async function handleTextSmall(
 export async function handleTextLarge(
   runtime: IAgentRuntime,
   params: GenerateTextParams
-): Promise<string> {
+): Promise<string | TextStreamResult> {
   const modelName = getLargeModel(runtime);
   return generateTextWithModel(runtime, params, modelName, "large", ModelType.TEXT_LARGE);
 }

@@ -31,8 +31,8 @@ class TestModel:
     """Tests for Model class."""
 
     def test_model_creation(self) -> None:
-        model = Model(Model.CLAUDE_3_5_HAIKU)
-        assert model.id == Model.CLAUDE_3_5_HAIKU
+        model = Model(Model.CLAUDE_HAIKU_4_5)
+        assert model.id == Model.CLAUDE_HAIKU_4_5
         assert model.size == ModelSize.SMALL
 
     def test_small_model(self) -> None:
@@ -46,6 +46,9 @@ class TestModel:
         assert not model.is_small()
 
     def test_haiku_models_are_small(self) -> None:
+        haiku_latest = Model(Model.CLAUDE_HAIKU_4_5)
+        assert haiku_latest.is_small()
+
         haiku = Model(Model.CLAUDE_3_5_HAIKU)
         assert haiku.is_small()
 
@@ -60,21 +63,27 @@ class TestModel:
         assert sonnet_35.is_large()
 
     def test_opus_models_are_large(self) -> None:
+        opus_latest = Model(Model.CLAUDE_OPUS_4)
+        assert opus_latest.is_large()
+
         opus = Model(Model.CLAUDE_3_OPUS)
         assert opus.is_large()
 
     def test_max_tokens_by_model(self) -> None:
         # Claude 3 Haiku has 4096 max tokens
         haiku_3 = Model(Model.CLAUDE_3_HAIKU)
-        # Claude 3.5+ models have 8192 max tokens
+        # Latest Claude Haiku 4.5 has a 64k output ceiling
+        haiku_45 = Model(Model.CLAUDE_HAIKU_4_5)
+        # Claude Sonnet 4.6 also supports 64k output tokens
         sonnet = Model(Model.CLAUDE_SONNET_4)
 
-        # Claude 3 models have smaller max tokens than 3.5+ models
-        assert haiku_3.max_tokens() < sonnet.max_tokens()
+        assert haiku_3.max_tokens() == 4096
+        assert haiku_45.max_tokens() == 64000
+        assert sonnet.max_tokens() == 64000
 
     def test_model_string_representation(self) -> None:
-        model = Model(Model.CLAUDE_3_5_HAIKU)
-        assert str(model) == Model.CLAUDE_3_5_HAIKU
+        model = Model(Model.CLAUDE_HAIKU_4_5)
+        assert str(model) == Model.CLAUDE_HAIKU_4_5
 
 
 class TestRole:
@@ -185,12 +194,12 @@ class TestTextGenerationResponse:
         usage = TokenUsage(input_tokens=10, output_tokens=20)
         response = TextGenerationResponse(
             text="Hello!",
-            model=Model.CLAUDE_3_5_HAIKU,
+            model=Model.CLAUDE_HAIKU_4_5,
             stop_reason=StopReason.END_TURN,
             usage=usage,
         )
         assert response.text == "Hello!"
-        assert response.model == Model.CLAUDE_3_5_HAIKU
+        assert response.model == Model.CLAUDE_HAIKU_4_5
         assert response.stop_reason == StopReason.END_TURN
         assert response.usage.total_tokens() == 30
 
@@ -222,9 +231,9 @@ class TestObjectGenerationResponse:
         usage = TokenUsage(input_tokens=10, output_tokens=20)
         response = ObjectGenerationResponse(
             object={"name": "John", "age": 30},
-            model=Model.CLAUDE_3_5_HAIKU,
+            model=Model.CLAUDE_HAIKU_4_5,
             usage=usage,
         )
         assert response.object == {"name": "John", "age": 30}
-        assert response.model == Model.CLAUDE_3_5_HAIKU
+        assert response.model == Model.CLAUDE_HAIKU_4_5
         assert response.usage.total_tokens() == 30

@@ -14,6 +14,7 @@ import { isReflectionSchema } from "../types";
 import { getLargeModel, getSmallModel } from "../utils/config";
 import { emitModelUsageEvent } from "../utils/events";
 import { ensureReflectionProperties, extractAndParseJSON } from "../utils/json";
+import { executeWithRetry, formatModelError } from "../utils/retry";
 
 type AnthropicCacheControl = NonNullable<NonNullable<ProviderOptions["anthropic"]>["cacheControl"]>;
 
@@ -74,6 +75,7 @@ async function generateObjectByModelType(
   _modelSize: ModelSize
 ): Promise<Record<string, JsonValue>> {
   const anthropic = createAnthropicClient(runtime);
+  const operationName = `${modelType} request using ${modelName}`;
 
   logger.log(`[Anthropic] Using ${modelType} model: ${modelName}`);
 
@@ -103,16 +105,28 @@ async function generateObjectByModelType(
     ? { anthropic: providerOptions.anthropic }
     : undefined;
 
-  const { text, usage } = await generateText({
-    model: anthropic(modelName),
-    messages: [{ role: "user" as const, content: jsonPrompt }],
-    system: systemPrompt,
-    temperature,
-    ...(anthropicProviderOptions ? { providerOptions: anthropicProviderOptions } : {}),
-  });
+  let text: string;
+  let usage: AnthropicUsageWithCache | undefined;
+
+  try {
+    const response = await executeWithRetry(operationName, () =>
+      generateText({
+        model: anthropic(modelName),
+        messages: [{ role: "user" as const, content: jsonPrompt }],
+        system: systemPrompt,
+        temperature,
+        ...(anthropicProviderOptions ? { providerOptions: anthropicProviderOptions } : {}),
+      })
+    );
+
+    text = response.text;
+    usage = response.usage as AnthropicUsageWithCache | undefined;
+  } catch (error) {
+    throw formatModelError(operationName, error);
+  }
 
   if (usage) {
-    emitModelUsageEvent(runtime, modelType, params.prompt, usage as AnthropicUsageWithCache);
+    emitModelUsageEvent(runtime, modelType, params.prompt, usage);
   }
 
   logger.debug("Attempting to parse response from Anthropic model");

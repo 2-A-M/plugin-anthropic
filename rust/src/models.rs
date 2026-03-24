@@ -20,14 +20,18 @@ pub struct Model {
 }
 
 impl Model {
+    /// Model ID for Claude Haiku 4.5.
+    pub const CLAUDE_HAIKU_4_5: &'static str = "claude-haiku-4-5-20251001";
     /// Model ID for Claude 3.5 Haiku.
     pub const CLAUDE_3_5_HAIKU: &'static str = "claude-3-5-haiku-20241022";
     /// Model ID for Claude 3 Haiku.
     pub const CLAUDE_3_HAIKU: &'static str = "claude-3-haiku-20240307";
     /// Model ID for Claude Sonnet 4.
-    pub const CLAUDE_SONNET_4: &'static str = "claude-sonnet-4-20250514";
+    pub const CLAUDE_SONNET_4: &'static str = "claude-sonnet-4-6";
     /// Model ID for Claude 3.5 Sonnet.
     pub const CLAUDE_3_5_SONNET: &'static str = "claude-3-5-sonnet-20241022";
+    /// Model ID for Claude Opus 4.
+    pub const CLAUDE_OPUS_4: &'static str = "claude-opus-4-6";
     /// Model ID for Claude 3 Opus.
     pub const CLAUDE_3_OPUS: &'static str = "claude-3-opus-20240229";
 
@@ -57,21 +61,21 @@ impl Model {
         })
     }
 
-    /// Returns the default small model (Claude 3.5 Haiku).
+    /// Returns the default small model (Claude Haiku 4.5).
     pub fn small() -> Self {
         Self {
-            id: Self::CLAUDE_3_5_HAIKU.to_string(),
+            id: Self::CLAUDE_HAIKU_4_5.to_string(),
             size: ModelSize::Small,
-            default_max_tokens: 8192,
+            default_max_tokens: 64_000,
         }
     }
 
-    /// Returns the default large model (Claude Sonnet 4).
+    /// Returns the default large model (Claude Sonnet 4.6).
     pub fn large() -> Self {
         Self {
             id: Self::CLAUDE_SONNET_4.to_string(),
             size: ModelSize::Large,
-            default_max_tokens: 8192,
+            default_max_tokens: 64_000,
         }
     }
 
@@ -110,10 +114,17 @@ impl Model {
     }
 
     fn infer_max_tokens(id: &str) -> u32 {
-        if id.contains("-3-") && !id.contains("-3-5-") {
+        let id_lower = id.to_lowercase();
+        if id_lower.contains("claude-opus-4-6") {
+            128_000
+        } else if id_lower.contains("claude-sonnet-4-6") || id_lower.contains("claude-haiku-4-5") {
+            64_000
+        } else if id_lower.contains("-3-5-") {
+            8_192
+        } else if id_lower.contains("-3-") {
             4096
         } else {
-            8192
+            8_192
         }
     }
 }
@@ -137,11 +148,17 @@ mod tests {
 
     #[test]
     fn test_model_sizes() {
+        let haiku_latest = Model::new(Model::CLAUDE_HAIKU_4_5).unwrap();
+        assert_eq!(haiku_latest.size(), ModelSize::Small);
+
         let haiku = Model::new(Model::CLAUDE_3_5_HAIKU).unwrap();
         assert_eq!(haiku.size(), ModelSize::Small);
 
         let sonnet = Model::new(Model::CLAUDE_SONNET_4).unwrap();
         assert_eq!(sonnet.size(), ModelSize::Large);
+
+        let opus_latest = Model::new(Model::CLAUDE_OPUS_4).unwrap();
+        assert_eq!(opus_latest.size(), ModelSize::Large);
 
         let opus = Model::new(Model::CLAUDE_3_OPUS).unwrap();
         assert_eq!(opus.size(), ModelSize::Large);
@@ -152,8 +169,14 @@ mod tests {
         let claude3_haiku = Model::new(Model::CLAUDE_3_HAIKU).unwrap();
         assert_eq!(claude3_haiku.default_max_tokens(), 4096);
 
+        let claude45_haiku = Model::new(Model::CLAUDE_HAIKU_4_5).unwrap();
+        assert_eq!(claude45_haiku.default_max_tokens(), 64_000);
+
         let claude35_haiku = Model::new(Model::CLAUDE_3_5_HAIKU).unwrap();
         assert_eq!(claude35_haiku.default_max_tokens(), 8192);
+
+        let sonnet4 = Model::new(Model::CLAUDE_SONNET_4).unwrap();
+        assert_eq!(sonnet4.default_max_tokens(), 64_000);
     }
 
     #[test]

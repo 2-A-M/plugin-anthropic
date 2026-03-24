@@ -223,6 +223,10 @@ class TestConfiguration:
         """Test model creation and size inference."""
         from elizaos_plugin_anthropic import Model, ModelSize
 
+        haiku_latest = Model(Model.CLAUDE_HAIKU_4_5)
+        assert haiku_latest.size == ModelSize.SMALL
+        assert haiku_latest.is_small()
+
         haiku = Model(Model.CLAUDE_3_5_HAIKU)
         assert haiku.size == ModelSize.SMALL
         assert haiku.is_small()

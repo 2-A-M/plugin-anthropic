@@ -93,13 +93,16 @@ impl ContentBlock {
 /// Anthropic cache-control marker for prompt caching.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CacheControl {
+    /// The Anthropic cache-control marker type.
     #[serde(rename = "type")]
     pub control_type: String,
+    /// Optional prompt cache TTL (`5m` or `1h`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ttl: Option<String>,
 }
 
 impl CacheControl {
+    /// Creates an ephemeral cache-control block with an optional TTL.
     pub fn ephemeral(ttl: Option<String>) -> Self {
         Self {
             control_type: "ephemeral".to_string(),
