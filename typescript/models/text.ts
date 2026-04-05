@@ -12,6 +12,12 @@ import {
 import { emitModelUsageEvent } from "../utils/events";
 import { executeWithRetry, formatModelError } from "../utils/retry";
 
+type ChatAttachment = {
+  data: string | Uint8Array | URL;
+  mediaType: string;
+  filename?: string;
+};
+
 interface ResolvedTextParams {
   readonly prompt: string;
   readonly stopSequences: readonly string[];
@@ -24,6 +30,7 @@ interface ResolvedTextParams {
 }
 
 interface GenerateTextParamsWithProviderOptions extends GenerateTextParams {
+  attachments?: ChatAttachment[];
   providerOptions?: ProviderOptions;
 }
 
@@ -40,6 +47,29 @@ interface AnthropicUsageWithCache {
 }
 
 type TextModelType = typeof ModelType.TEXT_SMALL | typeof ModelType.TEXT_LARGE;
+
+function buildUserContent(params: GenerateTextParamsWithProviderOptions) {
+  const content: Array<
+    | { type: "text"; text: string }
+    | {
+        type: "file";
+        data: string | Uint8Array | URL;
+        mediaType: string;
+        filename?: string;
+      }
+  > = [{ type: "text", text: params.prompt }];
+
+  for (const attachment of params.attachments ?? []) {
+    content.push({
+      type: "file",
+      data: attachment.data,
+      mediaType: attachment.mediaType,
+      ...(attachment.filename ? { filename: attachment.filename } : {}),
+    });
+  }
+
+  return content;
+}
 
 function getRuntimeCacheControl(runtime: IAgentRuntime): AnthropicCacheControl | undefined {
   const ttlSetting = runtime.getSetting("ANTHROPIC_PROMPT_CACHE_TTL");
@@ -124,6 +154,7 @@ async function generateTextWithModel(
   modelSize: ModelSize,
   modelType: TextModelType
 ): Promise<string | TextStreamResult> {
+  const paramsWithAttachments = params as GenerateTextParamsWithProviderOptions;
   const anthropic = createAnthropicClientWithTopPSupport(runtime);
   const experimentalTelemetry = getExperimentalTelemetry(runtime);
   const cotBudget = getCoTBudget(runtime, modelSize);
@@ -131,6 +162,10 @@ async function generateTextWithModel(
   logger.log(`[Anthropic] Using ${modelType} model: ${modelName}`);
 
   const resolved = resolveTextParams(params, modelName, cotBudget);
+  const userContent =
+    (paramsWithAttachments.attachments?.length ?? 0) > 0
+      ? buildUserContent(paramsWithAttachments)
+      : undefined;
   const runtimeCacheControl = getRuntimeCacheControl(runtime);
   const providerOptions: ProviderOptions = {
     ...resolved.providerOptions,
@@ -154,7 +189,12 @@ async function generateTextWithModel(
 
   const generateParams = {
     model: anthropic(modelName),
-    messages: [{ role: "user" as const, content: resolved.prompt }],
+    messages: [
+      {
+        role: "user" as const,
+        content: userContent ?? resolved.prompt,
+      },
+    ],
     system: runtime.character.system ?? undefined,
     temperature: resolved.temperature,
     stopSequences: resolved.stopSequences as string[],
