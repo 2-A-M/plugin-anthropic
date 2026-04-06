@@ -47,17 +47,24 @@ interface AnthropicUsageWithCache {
 }
 
 type TextModelType = typeof ModelType.TEXT_SMALL | typeof ModelType.TEXT_LARGE;
+type AnthropicTextPart = {
+  type: "text";
+  text: string;
+  cache_control?: {
+    type: "ephemeral";
+    ttl?: "5m" | "1h";
+  };
+};
+type AnthropicFilePart = {
+  type: "file";
+  data: string | Uint8Array | URL;
+  mediaType: string;
+  filename?: string;
+};
+type AnthropicUserContentPart = AnthropicTextPart | AnthropicFilePart;
 
 function buildUserContent(params: GenerateTextParamsWithProviderOptions) {
-  const content: Array<
-    | { type: "text"; text: string }
-    | {
-        type: "file";
-        data: string | Uint8Array | URL;
-        mediaType: string;
-        filename?: string;
-      }
-  > = [{ type: "text", text: params.prompt }];
+  const content: AnthropicUserContentPart[] = [{ type: "text", text: params.prompt }];
 
   for (const attachment of params.attachments ?? []) {
     content.push({
@@ -75,21 +82,20 @@ function buildSegmentedUserContent(
   params: GenerateTextParamsWithProviderOptions,
   cacheControl?: AnthropicCacheControl
 ) {
-  const content: Array<Record<string, unknown>> = [];
+  const content: AnthropicUserContentPart[] = [];
 
   for (const segment of params.promptSegments ?? []) {
-    content.push({
+    const textPart: AnthropicTextPart = {
       type: "text",
       text: segment.content,
-      ...(segment.stable && cacheControl
-        ? {
-            cache_control: {
-              type: cacheControl.type,
-              ...(cacheControl.ttl ? { ttl: cacheControl.ttl } : {}),
-            },
-          }
-        : {}),
-    });
+    };
+    if (segment.stable && cacheControl) {
+      textPart.cache_control = {
+        type: cacheControl.type,
+        ...(cacheControl.ttl ? { ttl: cacheControl.ttl } : {}),
+      };
+    }
+    content.push(textPart);
   }
 
   for (const attachment of params.attachments ?? []) {

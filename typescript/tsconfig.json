@@ -20,6 +20,12 @@
 		"moduleDetection": "force",
 		"allowArbitraryExtensions": true,
 		"baseUrl": ".",
+		"paths": {
+			"@elizaos/core": [
+				"../../../packages/typescript/dist",
+				"../../../eliza/packages/typescript/dist"
+			]
+		},
 		"noUnusedLocals": true,
 		"noUnusedParameters": true,
 		"noImplicitReturns": true,
