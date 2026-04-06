@@ -71,6 +71,39 @@ function buildUserContent(params: GenerateTextParamsWithProviderOptions) {
   return content;
 }
 
+function buildSegmentedUserContent(
+  params: GenerateTextParamsWithProviderOptions,
+  cacheControl?: AnthropicCacheControl
+) {
+  const content: Array<Record<string, unknown>> = [];
+
+  for (const segment of params.promptSegments ?? []) {
+    content.push({
+      type: "text",
+      text: segment.content,
+      ...(segment.stable && cacheControl
+        ? {
+            cache_control: {
+              type: cacheControl.type,
+              ...(cacheControl.ttl ? { ttl: cacheControl.ttl } : {}),
+            },
+          }
+        : {}),
+    });
+  }
+
+  for (const attachment of params.attachments ?? []) {
+    content.push({
+      type: "file",
+      data: attachment.data,
+      mediaType: attachment.mediaType,
+      ...(attachment.filename ? { filename: attachment.filename } : {}),
+    });
+  }
+
+  return content;
+}
+
 function getRuntimeCacheControl(runtime: IAgentRuntime): AnthropicCacheControl | undefined {
   const ttlSetting = runtime.getSetting("ANTHROPIC_PROMPT_CACHE_TTL");
   if (typeof ttlSetting === "string") {
@@ -162,10 +195,6 @@ async function generateTextWithModel(
   logger.log(`[Anthropic] Using ${modelType} model: ${modelName}`);
 
   const resolved = resolveTextParams(params, modelName, cotBudget);
-  const userContent =
-    (paramsWithAttachments.attachments?.length ?? 0) > 0
-      ? buildUserContent(paramsWithAttachments)
-      : undefined;
   const runtimeCacheControl = getRuntimeCacheControl(runtime);
   const providerOptions: ProviderOptions = {
     ...resolved.providerOptions,
@@ -176,8 +205,25 @@ async function generateTextWithModel(
         : {}),
     },
   };
-  const anthropicProviderOptions = providerOptions.anthropic
-    ? { anthropic: providerOptions.anthropic }
+  const segmentedPrompt =
+    Array.isArray(paramsWithAttachments.promptSegments) &&
+    paramsWithAttachments.promptSegments.length > 0;
+  const cacheControl = providerOptions.anthropic?.cacheControl;
+  const userContent =
+    segmentedPrompt || (paramsWithAttachments.attachments?.length ?? 0) > 0
+      ? segmentedPrompt
+        ? buildSegmentedUserContent(paramsWithAttachments, cacheControl)
+        : buildUserContent(paramsWithAttachments)
+      : undefined;
+  const anthropicOptions =
+    providerOptions.anthropic && segmentedPrompt
+      ? {
+          ...providerOptions.anthropic,
+          cacheControl: undefined,
+        }
+      : providerOptions.anthropic;
+  const anthropicProviderOptions = anthropicOptions
+    ? { anthropic: anthropicOptions }
     : undefined;
 
   const agentName = resolved.providerOptions.agentName;
