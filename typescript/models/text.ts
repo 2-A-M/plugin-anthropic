@@ -162,9 +162,10 @@ function resolveTextParams(
   // Cap output tokens at the model's hard limit. Opus 4.x = 32k, Sonnet 4.x = 64k.
   // Callers (eliza runtime) sometimes pass the prompt context window (128k+) as
   // maxTokens, which the API rejects with "Invalid request data".
-  const modelOutputCap = modelName.includes("opus") ? 32_000 : 64_000;
-  const requestedMaxTokens = params.maxTokens ?? defaultMaxTokens;
-  const maxTokens = Math.min(requestedMaxTokens, modelOutputCap);
+  const maxTokens = Math.min(
+    params.maxTokens ?? defaultMaxTokens,
+    modelName.includes("opus") ? 32_000 : 64_000,
+  );
 
   const rawProviderOptions = (params as GenerateTextParamsWithProviderOptions).providerOptions;
   const baseProviderOptions: ProviderOptions = rawProviderOptions
