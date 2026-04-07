@@ -152,8 +152,19 @@ function resolveTextParams(
     topP = undefined;
   }
 
+  // Opus 4.x only accepts temperature=1 (extended-thinking-capable models).
+  // Anthropic returns 400 "Invalid request data" otherwise.
+  if (modelName.includes("opus") && temperature !== undefined && temperature !== 1) {
+    temperature = 1;
+  }
+
   const defaultMaxTokens = modelName.includes("-3-") ? 4096 : 8192;
-  const maxTokens = params.maxTokens ?? defaultMaxTokens;
+  // Cap output tokens at the model's hard limit. Opus 4.x = 32k, Sonnet 4.x = 64k.
+  // Callers (eliza runtime) sometimes pass the prompt context window (128k+) as
+  // maxTokens, which the API rejects with "Invalid request data".
+  const modelOutputCap = modelName.includes("opus") ? 32_000 : 64_000;
+  const requestedMaxTokens = params.maxTokens ?? defaultMaxTokens;
+  const maxTokens = Math.min(requestedMaxTokens, modelOutputCap);
 
   const rawProviderOptions = (params as GenerateTextParamsWithProviderOptions).providerOptions;
   const baseProviderOptions: ProviderOptions = rawProviderOptions
@@ -253,7 +264,7 @@ async function generateTextWithModel(
     frequencyPenalty: resolved.frequencyPenalty,
     presencePenalty: resolved.presencePenalty,
     experimental_telemetry: telemetryConfig,
-    maxTokens: resolved.maxTokens,
+    maxOutputTokens: resolved.maxTokens,
     topP: resolved.topP,
     ...(anthropicProviderOptions ? { providerOptions: anthropicProviderOptions } : {}),
   };
