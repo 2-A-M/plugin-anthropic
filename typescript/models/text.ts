@@ -63,6 +63,10 @@ type AnthropicFilePart = {
 };
 type AnthropicUserContentPart = AnthropicTextPart | AnthropicFilePart;
 
+function isOpus4Model(modelName: ModelName): boolean {
+  return modelName.toLowerCase().includes("opus-4");
+}
+
 function buildUserContent(params: GenerateTextParamsWithProviderOptions) {
   const content: AnthropicUserContentPart[] = [{ type: "text", text: params.prompt }];
 
@@ -154,7 +158,7 @@ function resolveTextParams(
 
   // Opus 4.x only accepts temperature=1 (extended-thinking-capable models).
   // Anthropic returns 400 "Invalid request data" otherwise.
-  if (modelName.includes("opus") && temperature !== undefined && temperature !== 1) {
+  if (isOpus4Model(modelName) && temperature !== undefined && temperature !== 1) {
     temperature = 1;
   }
 
@@ -164,7 +168,7 @@ function resolveTextParams(
   // maxTokens, which the API rejects with "Invalid request data".
   const maxTokens = Math.min(
     params.maxTokens ?? defaultMaxTokens,
-    modelName.includes("opus") ? 32_000 : 64_000,
+    isOpus4Model(modelName) ? 32_000 : 64_000
   );
 
   const rawProviderOptions = (params as GenerateTextParamsWithProviderOptions).providerOptions;
@@ -240,9 +244,7 @@ async function generateTextWithModel(
           cacheControl: undefined,
         }
       : providerOptions.anthropic;
-  const anthropicProviderOptions = anthropicOptions
-    ? { anthropic: anthropicOptions }
-    : undefined;
+  const anthropicProviderOptions = anthropicOptions ? { anthropic: anthropicOptions } : undefined;
 
   const agentName = resolved.providerOptions.agentName;
   const telemetryConfig = {
