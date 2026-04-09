@@ -47,17 +47,56 @@ interface AnthropicUsageWithCache {
 }
 
 type TextModelType = typeof ModelType.TEXT_SMALL | typeof ModelType.TEXT_LARGE;
+type AnthropicTextPart = {
+  type: "text";
+  text: string;
+  cache_control?: {
+    type: "ephemeral";
+    ttl?: "5m" | "1h";
+  };
+};
+type AnthropicFilePart = {
+  type: "file";
+  data: string | Uint8Array | URL;
+  mediaType: string;
+  filename?: string;
+};
+type AnthropicUserContentPart = AnthropicTextPart | AnthropicFilePart;
 
 function buildUserContent(params: GenerateTextParamsWithProviderOptions) {
-  const content: Array<
-    | { type: "text"; text: string }
-    | {
-        type: "file";
-        data: string | Uint8Array | URL;
-        mediaType: string;
-        filename?: string;
-      }
-  > = [{ type: "text", text: params.prompt }];
+  const content: AnthropicUserContentPart[] = [{ type: "text", text: params.prompt }];
+
+  for (const attachment of params.attachments ?? []) {
+    content.push({
+      type: "file",
+      data: attachment.data,
+      mediaType: attachment.mediaType,
+      ...(attachment.filename ? { filename: attachment.filename } : {}),
+    });
+  }
+
+  return content;
+}
+
+function buildSegmentedUserContent(
+  params: GenerateTextParamsWithProviderOptions,
+  cacheControl?: AnthropicCacheControl
+) {
+  const content: AnthropicUserContentPart[] = [];
+
+  for (const segment of params.promptSegments ?? []) {
+    const textPart: AnthropicTextPart = {
+      type: "text",
+      text: segment.content,
+    };
+    if (segment.stable && cacheControl) {
+      textPart.cache_control = {
+        type: cacheControl.type,
+        ...(cacheControl.ttl ? { ttl: cacheControl.ttl } : {}),
+      };
+    }
+    content.push(textPart);
+  }
 
   for (const attachment of params.attachments ?? []) {
     content.push({
@@ -113,8 +152,20 @@ function resolveTextParams(
     topP = undefined;
   }
 
+  // Opus 4.x only accepts temperature=1 (extended-thinking-capable models).
+  // Anthropic returns 400 "Invalid request data" otherwise.
+  if (modelName.includes("opus") && temperature !== undefined && temperature !== 1) {
+    temperature = 1;
+  }
+
   const defaultMaxTokens = modelName.includes("-3-") ? 4096 : 8192;
-  const maxTokens = params.maxTokens ?? defaultMaxTokens;
+  // Cap output tokens at the model's hard limit. Opus 4.x = 32k, Sonnet 4.x = 64k.
+  // Callers (eliza runtime) sometimes pass the prompt context window (128k+) as
+  // maxTokens, which the API rejects with "Invalid request data".
+  const maxTokens = Math.min(
+    params.maxTokens ?? defaultMaxTokens,
+    modelName.includes("opus") ? 32_000 : 64_000,
+  );
 
   const rawProviderOptions = (params as GenerateTextParamsWithProviderOptions).providerOptions;
   const baseProviderOptions: ProviderOptions = rawProviderOptions
@@ -162,10 +213,6 @@ async function generateTextWithModel(
   logger.log(`[Anthropic] Using ${modelType} model: ${modelName}`);
 
   const resolved = resolveTextParams(params, modelName, cotBudget);
-  const userContent =
-    (paramsWithAttachments.attachments?.length ?? 0) > 0
-      ? buildUserContent(paramsWithAttachments)
-      : undefined;
   const runtimeCacheControl = getRuntimeCacheControl(runtime);
   const providerOptions: ProviderOptions = {
     ...resolved.providerOptions,
@@ -176,8 +223,25 @@ async function generateTextWithModel(
         : {}),
     },
   };
-  const anthropicProviderOptions = providerOptions.anthropic
-    ? { anthropic: providerOptions.anthropic }
+  const segmentedPrompt =
+    Array.isArray(paramsWithAttachments.promptSegments) &&
+    paramsWithAttachments.promptSegments.length > 0;
+  const cacheControl = providerOptions.anthropic?.cacheControl;
+  const userContent =
+    segmentedPrompt || (paramsWithAttachments.attachments?.length ?? 0) > 0
+      ? segmentedPrompt
+        ? buildSegmentedUserContent(paramsWithAttachments, cacheControl)
+        : buildUserContent(paramsWithAttachments)
+      : undefined;
+  const anthropicOptions =
+    providerOptions.anthropic && segmentedPrompt
+      ? {
+          ...providerOptions.anthropic,
+          cacheControl: undefined,
+        }
+      : providerOptions.anthropic;
+  const anthropicProviderOptions = anthropicOptions
+    ? { anthropic: anthropicOptions }
     : undefined;
 
   const agentName = resolved.providerOptions.agentName;
@@ -201,7 +265,7 @@ async function generateTextWithModel(
     frequencyPenalty: resolved.frequencyPenalty,
     presencePenalty: resolved.presencePenalty,
     experimental_telemetry: telemetryConfig,
-    maxTokens: resolved.maxTokens,
+    maxOutputTokens: resolved.maxTokens,
     topP: resolved.topP,
     ...(anthropicProviderOptions ? { providerOptions: anthropicProviderOptions } : {}),
   };

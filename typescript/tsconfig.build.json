@@ -10,7 +10,10 @@
 		"noEmit": false,
 		"baseUrl": ".",
 		"paths": {
-			"@elizaos/core": ["../../../packages/typescript/dist"]
+			"@elizaos/core": [
+				"../../../packages/typescript/dist",
+				"../../../eliza/packages/typescript/dist"
+			]
 		}
 	},
 	"include": ["**/*.ts"],
