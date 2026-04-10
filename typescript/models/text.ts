@@ -1,12 +1,22 @@
-import type { GenerateTextParams, IAgentRuntime, TextStreamResult } from "@elizaos/core";
+import type {
+  GenerateTextParams,
+  IAgentRuntime,
+  ModelTypeName,
+  TextStreamResult,
+} from "@elizaos/core";
 import { logger, ModelType } from "@elizaos/core";
 import { generateText, streamText } from "ai";
 import { createAnthropicClientWithTopPSupport } from "../providers";
 import type { ModelName, ModelSize, ProviderOptions } from "../types";
 import {
+  getActionPlannerModel,
   getCoTBudget,
   getExperimentalTelemetry,
   getLargeModel,
+  getMediumModel,
+  getMegaModel,
+  getNanoModel,
+  getResponseHandlerModel,
   getSmallModel,
 } from "../utils/config";
 import { emitModelUsageEvent } from "../utils/events";
@@ -46,7 +56,20 @@ interface AnthropicUsageWithCache {
   cacheCreationInputTokens?: number;
 }
 
-type TextModelType = typeof ModelType.TEXT_SMALL | typeof ModelType.TEXT_LARGE;
+const TEXT_NANO_MODEL_TYPE = (ModelType.TEXT_NANO ?? "TEXT_NANO") as ModelTypeName;
+const TEXT_MEDIUM_MODEL_TYPE = (ModelType.TEXT_MEDIUM ?? "TEXT_MEDIUM") as ModelTypeName;
+const TEXT_MEGA_MODEL_TYPE = (ModelType.TEXT_MEGA ?? "TEXT_MEGA") as ModelTypeName;
+const RESPONSE_HANDLER_MODEL_TYPE = (ModelType.RESPONSE_HANDLER ??
+  "RESPONSE_HANDLER") as ModelTypeName;
+const ACTION_PLANNER_MODEL_TYPE = (ModelType.ACTION_PLANNER ?? "ACTION_PLANNER") as ModelTypeName;
+type TextModelType =
+  | typeof TEXT_NANO_MODEL_TYPE
+  | typeof ModelType.TEXT_SMALL
+  | typeof TEXT_MEDIUM_MODEL_TYPE
+  | typeof ModelType.TEXT_LARGE
+  | typeof TEXT_MEGA_MODEL_TYPE
+  | typeof RESPONSE_HANDLER_MODEL_TYPE
+  | typeof ACTION_PLANNER_MODEL_TYPE;
 type AnthropicTextPart = {
   type: "text";
   text: string;
@@ -336,4 +359,69 @@ export async function handleTextLarge(
 ): Promise<string | TextStreamResult> {
   const modelName = getLargeModel(runtime);
   return generateTextWithModel(runtime, params, modelName, "large", ModelType.TEXT_LARGE);
+}
+
+export async function handleTextNano(
+  runtime: IAgentRuntime,
+  params: GenerateTextParams
+): Promise<string | TextStreamResult> {
+  return generateTextWithModel(
+    runtime,
+    params,
+    getNanoModel(runtime),
+    "small",
+    TEXT_NANO_MODEL_TYPE
+  );
+}
+
+export async function handleTextMedium(
+  runtime: IAgentRuntime,
+  params: GenerateTextParams
+): Promise<string | TextStreamResult> {
+  return generateTextWithModel(
+    runtime,
+    params,
+    getMediumModel(runtime),
+    "large",
+    TEXT_MEDIUM_MODEL_TYPE
+  );
+}
+
+export async function handleTextMega(
+  runtime: IAgentRuntime,
+  params: GenerateTextParams
+): Promise<string | TextStreamResult> {
+  return generateTextWithModel(
+    runtime,
+    params,
+    getMegaModel(runtime),
+    "large",
+    TEXT_MEGA_MODEL_TYPE
+  );
+}
+
+export async function handleResponseHandler(
+  runtime: IAgentRuntime,
+  params: GenerateTextParams
+): Promise<string | TextStreamResult> {
+  return generateTextWithModel(
+    runtime,
+    params,
+    getResponseHandlerModel(runtime),
+    "small",
+    RESPONSE_HANDLER_MODEL_TYPE
+  );
+}
+
+export async function handleActionPlanner(
+  runtime: IAgentRuntime,
+  params: GenerateTextParams
+): Promise<string | TextStreamResult> {
+  return generateTextWithModel(
+    runtime,
+    params,
+    getActionPlannerModel(runtime),
+    "large",
+    ACTION_PLANNER_MODEL_TYPE
+  );
 }

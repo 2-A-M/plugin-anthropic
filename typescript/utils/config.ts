@@ -61,12 +61,62 @@ export function getBaseURL(runtime: IAgentRuntime): string {
 }
 
 export function getSmallModel(runtime: IAgentRuntime): ModelName {
-  const model = getRawSetting(runtime, "ANTHROPIC_SMALL_MODEL") ?? DEFAULT_SMALL_MODEL;
+  const model =
+    getRawSetting(runtime, "ANTHROPIC_SMALL_MODEL") ??
+    getRawSetting(runtime, "SMALL_MODEL") ??
+    DEFAULT_SMALL_MODEL;
+  return createModelName(model);
+}
+
+export function getNanoModel(runtime: IAgentRuntime): ModelName {
+  const model =
+    getRawSetting(runtime, "ANTHROPIC_NANO_MODEL") ??
+    getRawSetting(runtime, "NANO_MODEL") ??
+    getSmallModel(runtime);
+  return createModelName(model);
+}
+
+export function getMediumModel(runtime: IAgentRuntime): ModelName {
+  const model =
+    getRawSetting(runtime, "ANTHROPIC_MEDIUM_MODEL") ??
+    getRawSetting(runtime, "MEDIUM_MODEL") ??
+    getSmallModel(runtime);
   return createModelName(model);
 }
 
 export function getLargeModel(runtime: IAgentRuntime): ModelName {
-  const model = getRawSetting(runtime, "ANTHROPIC_LARGE_MODEL") ?? DEFAULT_LARGE_MODEL;
+  const model =
+    getRawSetting(runtime, "ANTHROPIC_LARGE_MODEL") ??
+    getRawSetting(runtime, "LARGE_MODEL") ??
+    DEFAULT_LARGE_MODEL;
+  return createModelName(model);
+}
+
+export function getMegaModel(runtime: IAgentRuntime): ModelName {
+  const model =
+    getRawSetting(runtime, "ANTHROPIC_MEGA_MODEL") ??
+    getRawSetting(runtime, "MEGA_MODEL") ??
+    getLargeModel(runtime);
+  return createModelName(model);
+}
+
+export function getResponseHandlerModel(runtime: IAgentRuntime): ModelName {
+  const model =
+    getRawSetting(runtime, "ANTHROPIC_RESPONSE_HANDLER_MODEL") ??
+    getRawSetting(runtime, "ANTHROPIC_SHOULD_RESPOND_MODEL") ??
+    getRawSetting(runtime, "RESPONSE_HANDLER_MODEL") ??
+    getRawSetting(runtime, "SHOULD_RESPOND_MODEL") ??
+    getNanoModel(runtime);
+  return createModelName(model);
+}
+
+export function getActionPlannerModel(runtime: IAgentRuntime): ModelName {
+  const model =
+    getRawSetting(runtime, "ANTHROPIC_ACTION_PLANNER_MODEL") ??
+    getRawSetting(runtime, "ANTHROPIC_PLANNER_MODEL") ??
+    getRawSetting(runtime, "ACTION_PLANNER_MODEL") ??
+    getRawSetting(runtime, "PLANNER_MODEL") ??
+    getMediumModel(runtime);
   return createModelName(model);
 }
 

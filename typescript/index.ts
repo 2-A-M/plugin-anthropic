@@ -11,10 +11,15 @@ import type {
 import { logger, ModelType } from "@elizaos/core";
 import { initializeAnthropic, type PluginConfig } from "./init";
 import {
+  handleActionPlanner,
   handleImageDescription,
   handleObjectLarge,
   handleObjectSmall,
+  handleResponseHandler,
   handleTextLarge,
+  handleTextMedium,
+  handleTextMega,
+  handleTextNano,
   handleTextSmall,
 } from "./models";
 import { getApiKeyOptional } from "./utils/config";
@@ -161,6 +166,11 @@ function getProcessEnv(): ProcessEnvLike {
 }
 
 const env = getProcessEnv();
+const TEXT_NANO_MODEL_TYPE = (ModelType.TEXT_NANO ?? "TEXT_NANO") as string;
+const TEXT_MEDIUM_MODEL_TYPE = (ModelType.TEXT_MEDIUM ?? "TEXT_MEDIUM") as string;
+const TEXT_MEGA_MODEL_TYPE = (ModelType.TEXT_MEGA ?? "TEXT_MEGA") as string;
+const RESPONSE_HANDLER_MODEL_TYPE = (ModelType.RESPONSE_HANDLER ?? "RESPONSE_HANDLER") as string;
+const ACTION_PLANNER_MODEL_TYPE = (ModelType.ACTION_PLANNER ?? "ACTION_PLANNER") as string;
 
 export const anthropicPlugin: Plugin = {
   name: "anthropic",
@@ -168,8 +178,24 @@ export const anthropicPlugin: Plugin = {
 
   config: {
     ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY ?? null,
+    ANTHROPIC_NANO_MODEL: env.ANTHROPIC_NANO_MODEL ?? null,
+    ANTHROPIC_MEDIUM_MODEL: env.ANTHROPIC_MEDIUM_MODEL ?? null,
     ANTHROPIC_SMALL_MODEL: env.ANTHROPIC_SMALL_MODEL ?? null,
     ANTHROPIC_LARGE_MODEL: env.ANTHROPIC_LARGE_MODEL ?? null,
+    ANTHROPIC_MEGA_MODEL: env.ANTHROPIC_MEGA_MODEL ?? null,
+    ANTHROPIC_RESPONSE_HANDLER_MODEL: env.ANTHROPIC_RESPONSE_HANDLER_MODEL ?? null,
+    ANTHROPIC_SHOULD_RESPOND_MODEL: env.ANTHROPIC_SHOULD_RESPOND_MODEL ?? null,
+    ANTHROPIC_ACTION_PLANNER_MODEL: env.ANTHROPIC_ACTION_PLANNER_MODEL ?? null,
+    ANTHROPIC_PLANNER_MODEL: env.ANTHROPIC_PLANNER_MODEL ?? null,
+    NANO_MODEL: env.NANO_MODEL ?? null,
+    MEDIUM_MODEL: env.MEDIUM_MODEL ?? null,
+    SMALL_MODEL: env.SMALL_MODEL ?? null,
+    LARGE_MODEL: env.LARGE_MODEL ?? null,
+    MEGA_MODEL: env.MEGA_MODEL ?? null,
+    RESPONSE_HANDLER_MODEL: env.RESPONSE_HANDLER_MODEL ?? null,
+    SHOULD_RESPOND_MODEL: env.SHOULD_RESPOND_MODEL ?? null,
+    ACTION_PLANNER_MODEL: env.ACTION_PLANNER_MODEL ?? null,
+    PLANNER_MODEL: env.PLANNER_MODEL ?? null,
     ANTHROPIC_EXPERIMENTAL_TELEMETRY: env.ANTHROPIC_EXPERIMENTAL_TELEMETRY ?? null,
     ANTHROPIC_BASE_URL: env.ANTHROPIC_BASE_URL ?? null,
     ANTHROPIC_BROWSER_BASE_URL: env.ANTHROPIC_BROWSER_BASE_URL ?? null,
@@ -183,6 +209,13 @@ export const anthropicPlugin: Plugin = {
   },
 
   models: {
+    [TEXT_NANO_MODEL_TYPE]: async (
+      runtime: IAgentRuntime,
+      params: GenerateTextParams
+    ): Promise<string | TextStreamResult> => {
+      return handleTextNano(runtime, params);
+    },
+
     [ModelType.TEXT_SMALL]: async (
       runtime: IAgentRuntime,
       params: GenerateTextParams
@@ -190,11 +223,39 @@ export const anthropicPlugin: Plugin = {
       return handleTextSmall(runtime, params);
     },
 
+    [TEXT_MEDIUM_MODEL_TYPE]: async (
+      runtime: IAgentRuntime,
+      params: GenerateTextParams
+    ): Promise<string | TextStreamResult> => {
+      return handleTextMedium(runtime, params);
+    },
+
     [ModelType.TEXT_LARGE]: async (
       runtime: IAgentRuntime,
       params: GenerateTextParams
     ): Promise<string | TextStreamResult> => {
       return handleTextLarge(runtime, params);
+    },
+
+    [TEXT_MEGA_MODEL_TYPE]: async (
+      runtime: IAgentRuntime,
+      params: GenerateTextParams
+    ): Promise<string | TextStreamResult> => {
+      return handleTextMega(runtime, params);
+    },
+
+    [RESPONSE_HANDLER_MODEL_TYPE]: async (
+      runtime: IAgentRuntime,
+      params: GenerateTextParams
+    ): Promise<string | TextStreamResult> => {
+      return handleResponseHandler(runtime, params);
+    },
+
+    [ACTION_PLANNER_MODEL_TYPE]: async (
+      runtime: IAgentRuntime,
+      params: GenerateTextParams
+    ): Promise<string | TextStreamResult> => {
+      return handleActionPlanner(runtime, params);
     },
 
     [ModelType.IMAGE_DESCRIPTION]: async (

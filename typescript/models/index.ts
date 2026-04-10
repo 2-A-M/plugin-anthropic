@@ -1,3 +1,11 @@
 export { handleImageDescription } from "./image";
 export { handleObjectLarge, handleObjectSmall } from "./object";
-export { handleTextLarge, handleTextSmall } from "./text";
+export {
+  handleActionPlanner,
+  handleResponseHandler,
+  handleTextLarge,
+  handleTextMedium,
+  handleTextMega,
+  handleTextNano,
+  handleTextSmall,
+} from "./text";
