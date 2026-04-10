@@ -1,4 +1,4 @@
-import type { IAgentRuntime, ModelTypeName } from "@elizaos/core";
+import type { EventPayload, IAgentRuntime, ModelTypeName } from "@elizaos/core";
 import { EventType } from "@elizaos/core";
 
 type ModelUsage = {
@@ -34,5 +34,5 @@ export function emitModelUsageEvent(
       ...(cacheRead !== undefined ? { cacheRead } : {}),
       ...(cacheWrite !== undefined ? { cacheWrite } : {}),
     },
-  });
+  } as EventPayload);
 }
