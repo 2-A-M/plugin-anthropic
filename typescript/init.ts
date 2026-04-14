@@ -36,9 +36,11 @@ export function initializeAnthropic(
 
     if (authMode === "cli") {
       try {
-        const { execSync } =
-          require("node:child_process") as typeof import("node:child_process");
-        execSync("claude --version", { stdio: ["pipe", "pipe", "pipe"] });
+        const result = Bun.spawnSync(["claude", "--version"], {
+          stdout: "pipe",
+          stderr: "pipe",
+        });
+        if (result.exitCode !== 0) throw new Error("claude not found");
         logger.log(
           "[Anthropic] CLI mode — using `claude -p` for all model calls",
         );

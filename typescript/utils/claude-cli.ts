@@ -43,7 +43,7 @@ export async function generateViaCli(
     "json",
   ];
 
-  if (maxTokens) {
+  if (maxTokens != null) {
     args.push("--max-tokens", String(maxTokens));
   }
 
@@ -72,7 +72,14 @@ export async function generateViaCli(
     );
   }
 
-  const data: ClaudeCliResult = JSON.parse(output);
+  let data: ClaudeCliResult;
+  try {
+    data = JSON.parse(output) as ClaudeCliResult;
+  } catch {
+    throw new Error(
+      `[Anthropic CLI] Failed to parse JSON from claude -p. Raw output: ${output.slice(0, 500)}`,
+    );
+  }
 
   logger.debug(
     `[Anthropic CLI] ${modelType} done in ${data.duration_ms}ms (API: ${data.duration_api_ms}ms)`,

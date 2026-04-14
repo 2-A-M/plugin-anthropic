@@ -256,6 +256,11 @@ async function generateTextWithModel(
   modelType: TextModelType,
 ): Promise<string | TextStreamResult> {
   if (getAuthMode(runtime) === "cli") {
+    if (params.stream) {
+      logger.warn(
+        "[Anthropic CLI] Streaming not supported in CLI mode — falling back to non-streaming.",
+      );
+    }
     const result = await generateViaCli(
       runtime,
       params.prompt,
