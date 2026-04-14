@@ -21,6 +21,8 @@ import {
   handleTextMega,
   handleTextNano,
   handleTextSmall,
+  handleReasoningSmall,
+  handleReasoningLarge,
 } from "./models";
 import { getApiKeyOptional } from "./utils/config";
 
@@ -84,21 +86,27 @@ const pluginTests = [
           });
 
           if (typeof result !== "string" || result.length === 0) {
-            throw new Error("Failed to generate streaming text: empty response");
+            throw new Error(
+              "Failed to generate streaming text: empty response",
+            );
           }
 
           if (chunks.length === 0) {
             throw new Error("Failed to stream text: no chunks received");
           }
 
-          logger.log({ chunks: chunks.length, text: result }, "generated with test_streaming");
+          logger.log(
+            { chunks: chunks.length, text: result },
+            "generated with test_streaming",
+          );
         },
       },
       {
         name: "anthropic_test_object_small",
         fn: async (runtime: IAgentRuntime) => {
           const result = await runtime.useModel(ModelType.OBJECT_SMALL, {
-            prompt: "Create a simple JSON object with a message field saying hello",
+            prompt:
+              "Create a simple JSON object with a message field saying hello",
             schema: { type: "object" },
           });
 
@@ -107,7 +115,9 @@ const pluginTests = [
           }
 
           if ("error" in result) {
-            throw new Error(`Failed to generate object: ${String(result.error)}`);
+            throw new Error(
+              `Failed to generate object: ${String(result.error)}`,
+            );
           }
 
           logger.log({ result }, "Generated object with test_object_small");
@@ -117,7 +127,8 @@ const pluginTests = [
         name: "anthropic_test_object_large",
         fn: async (runtime: IAgentRuntime) => {
           const result = await runtime.useModel(ModelType.OBJECT_LARGE, {
-            prompt: "Create a simple JSON object with a message field saying hello",
+            prompt:
+              "Create a simple JSON object with a message field saying hello",
             schema: { type: "object" },
           });
 
@@ -126,7 +137,9 @@ const pluginTests = [
           }
 
           if ("error" in result) {
-            throw new Error(`Failed to generate object: ${String(result.error)}`);
+            throw new Error(
+              `Failed to generate object: ${String(result.error)}`,
+            );
           }
 
           logger.log({ result }, "Generated object with test_object_large");
@@ -141,11 +154,15 @@ const pluginTests = [
           });
 
           if (!result || typeof result !== "object") {
-            throw new Error("Failed to generate object with code blocks: invalid response");
+            throw new Error(
+              "Failed to generate object with code blocks: invalid response",
+            );
           }
 
           if ("error" in result) {
-            throw new Error(`Failed to generate object: ${String(result.error)}`);
+            throw new Error(
+              `Failed to generate object: ${String(result.error)}`,
+            );
           }
 
           logger.log({ result }, "Generated object with code blocks");
@@ -167,14 +184,22 @@ function getProcessEnv(): ProcessEnvLike {
 
 const env = getProcessEnv();
 const TEXT_NANO_MODEL_TYPE = (ModelType.TEXT_NANO ?? "TEXT_NANO") as string;
-const TEXT_MEDIUM_MODEL_TYPE = (ModelType.TEXT_MEDIUM ?? "TEXT_MEDIUM") as string;
+const TEXT_MEDIUM_MODEL_TYPE = (ModelType.TEXT_MEDIUM ??
+  "TEXT_MEDIUM") as string;
 const TEXT_MEGA_MODEL_TYPE = (ModelType.TEXT_MEGA ?? "TEXT_MEGA") as string;
-const RESPONSE_HANDLER_MODEL_TYPE = (ModelType.RESPONSE_HANDLER ?? "RESPONSE_HANDLER") as string;
-const ACTION_PLANNER_MODEL_TYPE = (ModelType.ACTION_PLANNER ?? "ACTION_PLANNER") as string;
+const RESPONSE_HANDLER_MODEL_TYPE = (ModelType.RESPONSE_HANDLER ??
+  "RESPONSE_HANDLER") as string;
+const ACTION_PLANNER_MODEL_TYPE = (ModelType.ACTION_PLANNER ??
+  "ACTION_PLANNER") as string;
+const TEXT_REASONING_SMALL_MODEL_TYPE = (ModelType.TEXT_REASONING_SMALL ??
+  "REASONING_SMALL") as string;
+const TEXT_REASONING_LARGE_MODEL_TYPE = (ModelType.TEXT_REASONING_LARGE ??
+  "REASONING_LARGE") as string;
 
 export const anthropicPlugin: Plugin = {
   name: "anthropic",
-  description: "Anthropic plugin (supports text, object, and image description generation)",
+  description:
+    "Anthropic plugin (supports text, object, and image description generation)",
 
   config: {
     ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY ?? null,
@@ -183,7 +208,8 @@ export const anthropicPlugin: Plugin = {
     ANTHROPIC_SMALL_MODEL: env.ANTHROPIC_SMALL_MODEL ?? null,
     ANTHROPIC_LARGE_MODEL: env.ANTHROPIC_LARGE_MODEL ?? null,
     ANTHROPIC_MEGA_MODEL: env.ANTHROPIC_MEGA_MODEL ?? null,
-    ANTHROPIC_RESPONSE_HANDLER_MODEL: env.ANTHROPIC_RESPONSE_HANDLER_MODEL ?? null,
+    ANTHROPIC_RESPONSE_HANDLER_MODEL:
+      env.ANTHROPIC_RESPONSE_HANDLER_MODEL ?? null,
     ANTHROPIC_SHOULD_RESPOND_MODEL: env.ANTHROPIC_SHOULD_RESPOND_MODEL ?? null,
     ANTHROPIC_ACTION_PLANNER_MODEL: env.ANTHROPIC_ACTION_PLANNER_MODEL ?? null,
     ANTHROPIC_PLANNER_MODEL: env.ANTHROPIC_PLANNER_MODEL ?? null,
@@ -196,12 +222,18 @@ export const anthropicPlugin: Plugin = {
     SHOULD_RESPOND_MODEL: env.SHOULD_RESPOND_MODEL ?? null,
     ACTION_PLANNER_MODEL: env.ACTION_PLANNER_MODEL ?? null,
     PLANNER_MODEL: env.PLANNER_MODEL ?? null,
-    ANTHROPIC_EXPERIMENTAL_TELEMETRY: env.ANTHROPIC_EXPERIMENTAL_TELEMETRY ?? null,
+    ANTHROPIC_EXPERIMENTAL_TELEMETRY:
+      env.ANTHROPIC_EXPERIMENTAL_TELEMETRY ?? null,
     ANTHROPIC_BASE_URL: env.ANTHROPIC_BASE_URL ?? null,
     ANTHROPIC_BROWSER_BASE_URL: env.ANTHROPIC_BROWSER_BASE_URL ?? null,
     ANTHROPIC_COT_BUDGET: env.ANTHROPIC_COT_BUDGET ?? null,
     ANTHROPIC_COT_BUDGET_SMALL: env.ANTHROPIC_COT_BUDGET_SMALL ?? null,
     ANTHROPIC_COT_BUDGET_LARGE: env.ANTHROPIC_COT_BUDGET_LARGE ?? null,
+    ANTHROPIC_AUTH_MODE: env.ANTHROPIC_AUTH_MODE ?? null,
+    ANTHROPIC_REASONING_SMALL_MODEL:
+      env.ANTHROPIC_REASONING_SMALL_MODEL ?? null,
+    ANTHROPIC_REASONING_LARGE_MODEL:
+      env.ANTHROPIC_REASONING_LARGE_MODEL ?? null,
   },
 
   async init(config, runtime) {
@@ -211,63 +243,77 @@ export const anthropicPlugin: Plugin = {
   models: {
     [TEXT_NANO_MODEL_TYPE]: async (
       runtime: IAgentRuntime,
-      params: GenerateTextParams
+      params: GenerateTextParams,
     ): Promise<string | TextStreamResult> => {
       return handleTextNano(runtime, params);
     },
 
     [ModelType.TEXT_SMALL]: async (
       runtime: IAgentRuntime,
-      params: GenerateTextParams
+      params: GenerateTextParams,
     ): Promise<string | TextStreamResult> => {
       return handleTextSmall(runtime, params);
     },
 
     [TEXT_MEDIUM_MODEL_TYPE]: async (
       runtime: IAgentRuntime,
-      params: GenerateTextParams
+      params: GenerateTextParams,
     ): Promise<string | TextStreamResult> => {
       return handleTextMedium(runtime, params);
     },
 
     [ModelType.TEXT_LARGE]: async (
       runtime: IAgentRuntime,
-      params: GenerateTextParams
+      params: GenerateTextParams,
     ): Promise<string | TextStreamResult> => {
       return handleTextLarge(runtime, params);
     },
 
     [TEXT_MEGA_MODEL_TYPE]: async (
       runtime: IAgentRuntime,
-      params: GenerateTextParams
+      params: GenerateTextParams,
     ): Promise<string | TextStreamResult> => {
       return handleTextMega(runtime, params);
     },
 
     [RESPONSE_HANDLER_MODEL_TYPE]: async (
       runtime: IAgentRuntime,
-      params: GenerateTextParams
+      params: GenerateTextParams,
     ): Promise<string | TextStreamResult> => {
       return handleResponseHandler(runtime, params);
     },
 
     [ACTION_PLANNER_MODEL_TYPE]: async (
       runtime: IAgentRuntime,
-      params: GenerateTextParams
+      params: GenerateTextParams,
     ): Promise<string | TextStreamResult> => {
       return handleActionPlanner(runtime, params);
     },
 
+    [TEXT_REASONING_SMALL_MODEL_TYPE]: async (
+      runtime: IAgentRuntime,
+      params: GenerateTextParams,
+    ): Promise<string | TextStreamResult> => {
+      return handleReasoningSmall(runtime, params);
+    },
+
+    [TEXT_REASONING_LARGE_MODEL_TYPE]: async (
+      runtime: IAgentRuntime,
+      params: GenerateTextParams,
+    ): Promise<string | TextStreamResult> => {
+      return handleReasoningLarge(runtime, params);
+    },
+
     [ModelType.IMAGE_DESCRIPTION]: async (
       runtime: IAgentRuntime,
-      params: ImageDescriptionParams | string
+      params: ImageDescriptionParams | string,
     ): Promise<{ title: string; description: string }> => {
       return handleImageDescription(runtime, params);
     },
 
     [ModelType.OBJECT_SMALL]: async (
       runtime: IAgentRuntime,
-      params: ObjectGenerationParams
+      params: ObjectGenerationParams,
     ): Promise<Record<string, JsonLike>> => {
       const result = await handleObjectSmall(runtime, params);
       return result as Record<string, JsonLike>;
@@ -275,7 +321,7 @@ export const anthropicPlugin: Plugin = {
 
     [ModelType.OBJECT_LARGE]: async (
       runtime: IAgentRuntime,
-      params: ObjectGenerationParams
+      params: ObjectGenerationParams,
     ): Promise<Record<string, JsonLike>> => {
       const result = await handleObjectLarge(runtime, params);
       return result as Record<string, JsonLike>;

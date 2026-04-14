@@ -8,4 +8,6 @@ export {
   handleTextMega,
   handleTextNano,
   handleTextSmall,
+  handleReasoningSmall,
+  handleReasoningLarge,
 } from "./text";

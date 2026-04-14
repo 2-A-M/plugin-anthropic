@@ -27,7 +27,10 @@ function getEnvValue(key: string): string | undefined {
   return undefined;
 }
 
-function getRawSetting(runtime: IAgentRuntime, key: string): string | undefined {
+function getRawSetting(
+  runtime: IAgentRuntime,
+  key: string,
+): string | undefined {
   const runtimeValue = runtime.getSetting(key);
   if (typeof runtimeValue === "string" && runtimeValue.length > 0) {
     return runtimeValue;
@@ -42,7 +45,9 @@ export function getApiKey(runtime: IAgentRuntime): ValidatedApiKey {
   return apiKey;
 }
 
-export function getApiKeyOptional(runtime: IAgentRuntime): ValidatedApiKey | null {
+export function getApiKeyOptional(
+  runtime: IAgentRuntime,
+): ValidatedApiKey | null {
   const apiKey = getRawSetting(runtime, "ANTHROPIC_API_KEY");
   if (!apiKey || apiKey.trim().length === 0) {
     return null;
@@ -128,9 +133,14 @@ export function getExperimentalTelemetry(runtime: IAgentRuntime): boolean {
   return setting.toLowerCase() === "true";
 }
 
-export function getCoTBudget(runtime: IAgentRuntime, modelSize: ModelSize): number {
+export function getCoTBudget(
+  runtime: IAgentRuntime,
+  modelSize: ModelSize,
+): number {
   const specificKey =
-    modelSize === "small" ? "ANTHROPIC_COT_BUDGET_SMALL" : "ANTHROPIC_COT_BUDGET_LARGE";
+    modelSize === "small"
+      ? "ANTHROPIC_COT_BUDGET_SMALL"
+      : "ANTHROPIC_COT_BUDGET_LARGE";
 
   const specificValue = getRawSetting(runtime, specificKey);
   if (specificValue !== undefined) {
@@ -152,8 +162,29 @@ export function getCoTBudget(runtime: IAgentRuntime, modelSize: ModelSize): numb
   return 0;
 }
 
+export function getAuthMode(runtime: IAgentRuntime): "oauth" | "apikey" {
+  const mode = getRawSetting(runtime, "ANTHROPIC_AUTH_MODE");
+  return mode === "claude-max" ? "oauth" : "apikey";
+}
+
+export function getReasoningSmallModel(runtime: IAgentRuntime): ModelName {
+  const model =
+    getRawSetting(runtime, "ANTHROPIC_REASONING_SMALL_MODEL") ??
+    getRawSetting(runtime, "REASONING_SMALL_MODEL") ??
+    getSmallModel(runtime);
+  return createModelName(model);
+}
+
+export function getReasoningLargeModel(runtime: IAgentRuntime): ModelName {
+  const model =
+    getRawSetting(runtime, "ANTHROPIC_REASONING_LARGE_MODEL") ??
+    getRawSetting(runtime, "REASONING_LARGE_MODEL") ??
+    getLargeModel(runtime);
+  return createModelName(model);
+}
+
 export function validateConfiguration(runtime: IAgentRuntime): void {
-  if (!isBrowser()) {
+  if (!isBrowser() && getAuthMode(runtime) !== "oauth") {
     getApiKey(runtime);
   }
 }
