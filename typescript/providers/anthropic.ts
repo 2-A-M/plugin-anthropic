@@ -24,7 +24,11 @@ function createOAuthFetch(innerFetch?: typeof fetch): typeof fetch {
     const headers = new Headers(init?.headers);
     headers.delete("x-api-key");
     headers.set("Authorization", `Bearer ${token.accessToken}`);
-    headers.set("anthropic-beta", "oauth-2025-04-20");
+    const existingBeta = headers.get("anthropic-beta");
+    headers.set(
+      "anthropic-beta",
+      [existingBeta, "oauth-2025-04-20"].filter(Boolean).join(", "),
+    );
 
     const response = await baseFetch(input, { ...init, headers });
 
@@ -41,7 +45,7 @@ function createOAuthFetch(innerFetch?: typeof fetch): typeof fetch {
       const pct5h = (parseFloat(util5h) * 100).toFixed(1);
       const pct7d = util7d ? (parseFloat(util7d) * 100).toFixed(1) : "?";
       const emoji = response.status === 429 ? "🚫" : "📊";
-      logger.log(
+      logger.debug(
         `[Anthropic OAuth] ${emoji} Quota: 5h=${pct5h}% (${status5h}) | 7d=${pct7d}%`,
       );
     }
@@ -59,6 +63,7 @@ function createOAuthFetch(innerFetch?: typeof fetch): typeof fetch {
     }
 
     if (response.status === 401) {
+      await response.body?.cancel();
       clearTokenCache();
       const freshToken = getClaudeOAuthToken();
       headers.set("Authorization", `Bearer ${freshToken.accessToken}`);
