@@ -10,6 +10,7 @@ import { createAnthropicClientWithTopPSupport } from "../providers";
 import type { ModelName, ModelSize, ProviderOptions } from "../types";
 import {
   getActionPlannerModel,
+  getAuthMode,
   getCoTBudget,
   getExperimentalTelemetry,
   getLargeModel,
@@ -21,6 +22,7 @@ import {
   getResponseHandlerModel,
   getSmallModel,
 } from "../utils/config";
+import { generateViaCli, streamViaCli } from "../utils/claude-cli";
 import { emitModelUsageEvent } from "../utils/events";
 import { executeWithRetry, formatModelError } from "../utils/retry";
 
@@ -253,6 +255,26 @@ async function generateTextWithModel(
   modelSize: ModelSize,
   modelType: TextModelType,
 ): Promise<string | TextStreamResult> {
+  if (getAuthMode(runtime) === "cli") {
+    if (params.stream) {
+      return streamViaCli(
+        runtime,
+        params.prompt,
+        modelName,
+        modelType,
+        params.maxTokens,
+      );
+    }
+    const result = await generateViaCli(
+      runtime,
+      params.prompt,
+      modelName,
+      modelType,
+      params.maxTokens,
+    );
+    return result.text;
+  }
+
   const paramsWithAttachments = params as GenerateTextParamsWithProviderOptions;
   const anthropic = createAnthropicClientWithTopPSupport(runtime);
   const experimentalTelemetry = getExperimentalTelemetry(runtime);

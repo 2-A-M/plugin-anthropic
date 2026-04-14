@@ -34,6 +34,24 @@ export function initializeAnthropic(
   void (async () => {
     const authMode = getAuthMode(runtime);
 
+    if (authMode === "cli") {
+      try {
+        const result = Bun.spawnSync(["claude", "--version"], {
+          stdout: "pipe",
+          stderr: "pipe",
+        });
+        if (result.exitCode !== 0) throw new Error("claude not found");
+        logger.log(
+          "[Anthropic] CLI mode — using `claude -p` for all model calls",
+        );
+      } catch {
+        logger.warn(
+          "[Anthropic] CLI mode enabled but `claude` command not found. Install Claude Code: https://code.claude.com",
+        );
+      }
+      return;
+    }
+
     if (authMode === "oauth") {
       try {
         const token = getClaudeOAuthToken();

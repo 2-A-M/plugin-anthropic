@@ -162,9 +162,13 @@ export function getCoTBudget(
   return 0;
 }
 
-export function getAuthMode(runtime: IAgentRuntime): "oauth" | "apikey" {
+export function getAuthMode(
+  runtime: IAgentRuntime,
+): "cli" | "oauth" | "apikey" {
   const mode = getRawSetting(runtime, "ANTHROPIC_AUTH_MODE");
-  return mode === "claude-max" ? "oauth" : "apikey";
+  if (mode === "claude-cli") return "cli";
+  if (mode === "oauth") return "oauth";
+  return "apikey";
 }
 
 export function getReasoningSmallModel(runtime: IAgentRuntime): ModelName {
