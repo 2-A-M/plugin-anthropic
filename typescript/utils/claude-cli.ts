@@ -1,20 +1,30 @@
 import type { IAgentRuntime, ModelTypeName } from "@elizaos/core";
 import { logger } from "@elizaos/core";
+import { emitModelUsageEvent } from "./events";
+
+interface ClaudeCliModelUsage {
+  inputTokens: number;
+  outputTokens: number;
+}
 
 interface ClaudeCliResult {
   result: string;
   duration_ms: number;
   duration_api_ms: number;
+  modelUsage: Record<string, ClaudeCliModelUsage>;
+}
+
+export interface CliGenerateResult {
+  text: string;
   usage: {
-    input_tokens: number;
-    output_tokens: number;
-  };
-  modelUsage: Record<string, { inputTokens: number; outputTokens: number }>;
+    inputTokens: number;
+    outputTokens: number;
+    totalTokens: number;
+  } | null;
 }
 
 /**
  * Run a prompt through `claude -p` (Claude Code CLI headless mode).
- * Uses the user's Claude Max subscription — no API key needed.
  */
 export async function generateViaCli(
   runtime: IAgentRuntime,
@@ -22,7 +32,7 @@ export async function generateViaCli(
   modelName: string,
   modelType: ModelTypeName,
   maxTokens?: number,
-): Promise<string> {
+): Promise<CliGenerateResult> {
   const args = [
     "claude",
     "-p",
@@ -68,5 +78,22 @@ export async function generateViaCli(
     `[Anthropic CLI] ${modelType} done in ${data.duration_ms}ms (API: ${data.duration_api_ms}ms)`,
   );
 
-  return data.result;
+  const modelUsage = Object.values(data.modelUsage)[0];
+  const usage = modelUsage
+    ? {
+        inputTokens: modelUsage.inputTokens,
+        outputTokens: modelUsage.outputTokens,
+        totalTokens: modelUsage.inputTokens + modelUsage.outputTokens,
+      }
+    : null;
+
+  if (usage) {
+    emitModelUsageEvent(runtime, modelType, prompt, {
+      promptTokens: usage.inputTokens,
+      completionTokens: usage.outputTokens,
+      totalTokens: usage.totalTokens,
+    });
+  }
+
+  return { text: data.result, usage };
 }

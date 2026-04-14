@@ -256,13 +256,14 @@ async function generateTextWithModel(
   modelType: TextModelType,
 ): Promise<string | TextStreamResult> {
   if (getAuthMode(runtime) === "cli") {
-    return generateViaCli(
+    const result = await generateViaCli(
       runtime,
       params.prompt,
       modelName,
       modelType,
       params.maxTokens,
     );
+    return result.text;
   }
 
   const paramsWithAttachments = params as GenerateTextParamsWithProviderOptions;
