@@ -142,7 +142,6 @@ export function streamViaCli(
   const proc = Bun.spawn(args, { stdout: "pipe", stderr: "pipe" });
 
   let fullText = "";
-  let textResolved = false;
   let usageResolved = false;
   let finishResolved = false;
   let resolveText!: (v: string) => void;
@@ -218,7 +217,6 @@ export function streamViaCli(
       }
     } finally {
       resolveText(fullText);
-      textResolved = true;
       if (!usageResolved) resolveUsage(undefined);
       if (!finishResolved) resolveFinish("end_turn");
     }
