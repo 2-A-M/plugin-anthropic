@@ -469,9 +469,9 @@ export async function handleActionPlanner(
   );
 }
 
-const REASONING_SMALL_MODEL_TYPE = (ModelType.TEXT_REASONING_SMALL ??
+const TEXT_REASONING_SMALL_MODEL_TYPE = (ModelType.TEXT_REASONING_SMALL ??
   "REASONING_SMALL") as ModelTypeName;
-const REASONING_LARGE_MODEL_TYPE = (ModelType.TEXT_REASONING_LARGE ??
+const TEXT_REASONING_LARGE_MODEL_TYPE = (ModelType.TEXT_REASONING_LARGE ??
   "REASONING_LARGE") as ModelTypeName;
 
 export async function handleReasoningSmall(
@@ -483,7 +483,7 @@ export async function handleReasoningSmall(
     params,
     getReasoningSmallModel(runtime),
     "small",
-    REASONING_SMALL_MODEL_TYPE,
+    TEXT_REASONING_SMALL_MODEL_TYPE,
   );
 }
 
@@ -496,6 +496,6 @@ export async function handleReasoningLarge(
     params,
     getReasoningLargeModel(runtime),
     "large",
-    REASONING_LARGE_MODEL_TYPE,
+    TEXT_REASONING_LARGE_MODEL_TYPE,
   );
 }

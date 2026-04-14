@@ -191,9 +191,9 @@ const RESPONSE_HANDLER_MODEL_TYPE = (ModelType.RESPONSE_HANDLER ??
   "RESPONSE_HANDLER") as string;
 const ACTION_PLANNER_MODEL_TYPE = (ModelType.ACTION_PLANNER ??
   "ACTION_PLANNER") as string;
-const REASONING_SMALL_MODEL_TYPE = (ModelType.TEXT_REASONING_SMALL ??
+const TEXT_REASONING_SMALL_MODEL_TYPE = (ModelType.TEXT_REASONING_SMALL ??
   "REASONING_SMALL") as string;
-const REASONING_LARGE_MODEL_TYPE = (ModelType.TEXT_REASONING_LARGE ??
+const TEXT_REASONING_LARGE_MODEL_TYPE = (ModelType.TEXT_REASONING_LARGE ??
   "REASONING_LARGE") as string;
 
 export const anthropicPlugin: Plugin = {
@@ -290,14 +290,14 @@ export const anthropicPlugin: Plugin = {
       return handleActionPlanner(runtime, params);
     },
 
-    [REASONING_SMALL_MODEL_TYPE]: async (
+    [TEXT_REASONING_SMALL_MODEL_TYPE]: async (
       runtime: IAgentRuntime,
       params: GenerateTextParams,
     ): Promise<string | TextStreamResult> => {
       return handleReasoningSmall(runtime, params);
     },
 
-    [REASONING_LARGE_MODEL_TYPE]: async (
+    [TEXT_REASONING_LARGE_MODEL_TYPE]: async (
       runtime: IAgentRuntime,
       params: GenerateTextParams,
     ): Promise<string | TextStreamResult> => {
