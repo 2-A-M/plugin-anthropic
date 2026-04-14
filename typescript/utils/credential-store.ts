@@ -1,8 +1,3 @@
-import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { homedir } from "node:os";
-
 interface OAuthToken {
   accessToken: string;
   expiresAt: number;
@@ -52,9 +47,6 @@ export function getClaudeOAuthToken(): OAuthToken {
   return cachedToken;
 }
 
-/**
- * Get full credential metadata (subscription type, rate limit tier, etc.)
- */
 export function getClaudeOAuthMeta():
   | ClaudeCredentials["claudeAiOauth"]
   | null {
@@ -66,9 +58,6 @@ export function getClaudeOAuthMeta():
   return credentials?.claudeAiOauth ?? null;
 }
 
-/**
- * Clear the cached token (called on 401 to force re-read from credential store).
- */
 export function clearTokenCache(): void {
   cachedToken = null;
 }
@@ -81,34 +70,34 @@ function getEnvVar(key: string): string | undefined {
 function readFromCredentialStore(): ClaudeCredentials | null {
   if (typeof process === "undefined") return null;
 
+  const { join } = require("node:path") as typeof import("node:path");
+  const { homedir } = require("node:os") as typeof import("node:os");
+
   if (process.platform === "darwin") {
-    // macOS: try Keychain first, fall back to credentials file
     const fromKeychain = readFromMacKeychain();
     if (fromKeychain) return fromKeychain;
   }
 
-  // All platforms: ~/.claude/.credentials.json (or $CLAUDE_CONFIG_DIR/.credentials.json)
-  return readCredentialsFile();
-}
-
-function readFromMacKeychain(): ClaudeCredentials | null {
+  const configDir =
+    getEnvVar("CLAUDE_CONFIG_DIR") ?? join(homedir(), ".claude");
+  const credPath = join(configDir, ".credentials.json");
   try {
-    const raw = execSync(
-      'security find-generic-password -s "Claude Code-credentials" -w',
-      { encoding: "utf-8", stdio: ["pipe", "pipe", "pipe"] },
-    ).trim();
+    const { readFileSync } = require("node:fs") as typeof import("node:fs");
+    const raw = readFileSync(credPath, "utf-8");
     return JSON.parse(raw);
   } catch {
     return null;
   }
 }
 
-function readCredentialsFile(): ClaudeCredentials | null {
-  const configDir =
-    getEnvVar("CLAUDE_CONFIG_DIR") ?? join(homedir(), ".claude");
-  const credPath = join(configDir, ".credentials.json");
+function readFromMacKeychain(): ClaudeCredentials | null {
   try {
-    const raw = readFileSync(credPath, "utf-8");
+    const { execSync } =
+      require("node:child_process") as typeof import("node:child_process");
+    const raw = execSync(
+      'security find-generic-password -s "Claude Code-credentials" -w',
+      { encoding: "utf-8", stdio: ["pipe", "pipe", "pipe"] },
+    ).trim();
     return JSON.parse(raw);
   } catch {
     return null;

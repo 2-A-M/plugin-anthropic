@@ -77,7 +77,9 @@ type TextModelType =
   | typeof ModelType.TEXT_LARGE
   | typeof TEXT_MEGA_MODEL_TYPE
   | typeof RESPONSE_HANDLER_MODEL_TYPE
-  | typeof ACTION_PLANNER_MODEL_TYPE;
+  | typeof ACTION_PLANNER_MODEL_TYPE
+  | typeof TEXT_REASONING_SMALL_MODEL_TYPE
+  | typeof TEXT_REASONING_LARGE_MODEL_TYPE;
 type AnthropicTextPart = {
   type: "text";
   text: string;

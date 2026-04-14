@@ -171,7 +171,7 @@ export function getReasoningSmallModel(runtime: IAgentRuntime): ModelName {
   const model =
     getRawSetting(runtime, "ANTHROPIC_REASONING_SMALL_MODEL") ??
     getRawSetting(runtime, "REASONING_SMALL_MODEL") ??
-    getLargeModel(runtime);
+    getSmallModel(runtime);
   return createModelName(model);
 }
 
@@ -179,7 +179,7 @@ export function getReasoningLargeModel(runtime: IAgentRuntime): ModelName {
   const model =
     getRawSetting(runtime, "ANTHROPIC_REASONING_LARGE_MODEL") ??
     getRawSetting(runtime, "REASONING_LARGE_MODEL") ??
-    "claude-opus-4-6";
+    getLargeModel(runtime);
   return createModelName(model);
 }
 

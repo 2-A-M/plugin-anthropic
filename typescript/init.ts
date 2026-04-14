@@ -45,14 +45,14 @@ export function initializeAnthropic(
           );
         } else {
           logger.log(
-            "[Anthropic] OAuth configured via ANTHROPIC_OAUTH_TOKEN env var",
+            "[Anthropic] OAuth configured via CLAUDE_CODE_OAUTH_TOKEN env var",
           );
         }
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
         logger.warn(
           `[Anthropic] OAuth credential issue: ${message} — ` +
-            "Ensure Claude Code is authenticated (run `claude auth login`) or set ANTHROPIC_OAUTH_TOKEN.",
+            "Ensure Claude Code is authenticated (run `claude auth login`) or set CLAUDE_CODE_OAUTH_TOKEN.",
         );
       }
       return;
