@@ -1,4 +1,8 @@
-import type { IAgentRuntime, ModelTypeName } from "@elizaos/core";
+import type {
+  IAgentRuntime,
+  ModelTypeName,
+  TextStreamResult,
+} from "@elizaos/core";
 import { logger } from "@elizaos/core";
 import { emitModelUsageEvent } from "./events";
 
@@ -23,8 +27,42 @@ export interface CliGenerateResult {
   } | null;
 }
 
+function buildCliArgs(
+  prompt: string,
+  modelName: string,
+  systemPrompt: string | undefined,
+  maxTokens: number | undefined,
+  streaming: boolean,
+): string[] {
+  const args = [
+    "claude",
+    "-p",
+    prompt,
+    "--model",
+    modelName,
+    "--output-format",
+    streaming ? "stream-json" : "json",
+  ];
+  if (streaming) args.push("--verbose", "--include-partial-messages");
+  if (maxTokens != null) args.push("--max-tokens", String(maxTokens));
+  if (systemPrompt) args.push("--system-prompt", systemPrompt);
+  return args;
+}
+
+function parseUsage(
+  modelUsage: Record<string, ClaudeCliModelUsage> | undefined,
+): CliGenerateResult["usage"] {
+  const entry = modelUsage ? Object.values(modelUsage)[0] : undefined;
+  if (!entry) return null;
+  return {
+    inputTokens: entry.inputTokens,
+    outputTokens: entry.outputTokens,
+    totalTokens: entry.inputTokens + entry.outputTokens,
+  };
+}
+
 /**
- * Run a prompt through `claude -p` (Claude Code CLI headless mode).
+ * Run a prompt through `claude -p` (non-streaming).
  */
 export async function generateViaCli(
   runtime: IAgentRuntime,
@@ -33,37 +71,20 @@ export async function generateViaCli(
   modelType: ModelTypeName,
   maxTokens?: number,
 ): Promise<CliGenerateResult> {
-  const args = [
-    "claude",
-    "-p",
+  const args = buildCliArgs(
     prompt,
-    "--model",
     modelName,
-    "--output-format",
-    "json",
-  ];
-
-  if (maxTokens != null) {
-    args.push("--max-tokens", String(maxTokens));
-  }
-
-  const systemPrompt = runtime.character.system;
-  if (systemPrompt) {
-    args.push("--system-prompt", systemPrompt);
-  }
-
+    runtime.character.system,
+    maxTokens,
+    false,
+  );
   logger.debug(`[Anthropic CLI] ${modelType} → ${modelName}`);
 
-  const proc = Bun.spawn(args, {
-    stdout: "pipe",
-    stderr: "pipe",
-  });
-
+  const proc = Bun.spawn(args, { stdout: "pipe", stderr: "pipe" });
   const [output, stderr] = await Promise.all([
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
   ]);
-
   const exitCode = await proc.exited;
 
   if (exitCode !== 0) {
@@ -77,7 +98,7 @@ export async function generateViaCli(
     data = JSON.parse(output) as ClaudeCliResult;
   } catch {
     throw new Error(
-      `[Anthropic CLI] Failed to parse JSON from claude -p. Raw output: ${output.slice(0, 500)}`,
+      `[Anthropic CLI] Failed to parse JSON. Raw: ${output.slice(0, 500)}`,
     );
   }
 
@@ -85,15 +106,7 @@ export async function generateViaCli(
     `[Anthropic CLI] ${modelType} done in ${data.duration_ms}ms (API: ${data.duration_api_ms}ms)`,
   );
 
-  const modelUsage = Object.values(data.modelUsage)[0];
-  const usage = modelUsage
-    ? {
-        inputTokens: modelUsage.inputTokens,
-        outputTokens: modelUsage.outputTokens,
-        totalTokens: modelUsage.inputTokens + modelUsage.outputTokens,
-      }
-    : null;
-
+  const usage = parseUsage(data.modelUsage);
   if (usage) {
     emitModelUsageEvent(runtime, modelType, prompt, {
       promptTokens: usage.inputTokens,
@@ -103,4 +116,118 @@ export async function generateViaCli(
   }
 
   return { text: data.result, usage };
+}
+
+/**
+ * Run a prompt through `claude -p` with real-time streaming.
+ * Spawns with --output-format stream-json --verbose --include-partial-messages
+ * and yields text_delta events as they arrive from the CLI.
+ */
+export function streamViaCli(
+  runtime: IAgentRuntime,
+  prompt: string,
+  modelName: string,
+  modelType: ModelTypeName,
+  maxTokens?: number,
+): TextStreamResult {
+  const args = buildCliArgs(
+    prompt,
+    modelName,
+    runtime.character.system,
+    maxTokens,
+    true,
+  );
+  logger.debug(`[Anthropic CLI] streaming ${modelType} → ${modelName}`);
+
+  const proc = Bun.spawn(args, { stdout: "pipe", stderr: "pipe" });
+
+  let fullText = "";
+  let textResolved = false;
+  let usageResolved = false;
+  let finishResolved = false;
+  let resolveText!: (v: string) => void;
+  let resolveUsage!: (
+    v:
+      | { promptTokens: number; completionTokens: number; totalTokens: number }
+      | undefined,
+  ) => void;
+  let resolveFinish!: (v: string | undefined) => void;
+
+  const textPromise = new Promise<string>((r) => {
+    resolveText = r;
+  });
+  const usagePromise = new Promise<
+    | { promptTokens: number; completionTokens: number; totalTokens: number }
+    | undefined
+  >((r) => {
+    resolveUsage = r;
+  });
+  const finishPromise = new Promise<string | undefined>((r) => {
+    resolveFinish = r;
+  });
+
+  async function* createTextStream(): AsyncGenerator<string> {
+    const reader = proc.stdout.getReader();
+    const decoder = new TextDecoder();
+    let lineBuf = "";
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        lineBuf += decoder.decode(value, { stream: true });
+        const lines = lineBuf.split("\n");
+        lineBuf = lines.pop() ?? "";
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          let event: any;
+          try {
+            event = JSON.parse(line);
+          } catch {
+            continue;
+          }
+
+          if (
+            event.type === "stream_event" &&
+            event.event?.delta?.type === "text_delta"
+          ) {
+            const chunk = event.event.delta.text as string;
+            fullText += chunk;
+            yield chunk;
+          }
+
+          if (event.type === "result") {
+            const usage = parseUsage(event.modelUsage);
+            if (usage) {
+              emitModelUsageEvent(runtime, modelType, prompt, {
+                promptTokens: usage.inputTokens,
+                completionTokens: usage.outputTokens,
+                totalTokens: usage.totalTokens,
+              });
+              resolveUsage(usage);
+            } else {
+              resolveUsage(undefined);
+            }
+            usageResolved = true;
+            resolveFinish(event.stop_reason ?? "end_turn");
+            finishResolved = true;
+          }
+        }
+      }
+    } finally {
+      resolveText(fullText);
+      textResolved = true;
+      if (!usageResolved) resolveUsage(undefined);
+      if (!finishResolved) resolveFinish("end_turn");
+    }
+  }
+
+  return {
+    textStream: createTextStream(),
+    text: textPromise,
+    usage: usagePromise,
+    finishReason: finishPromise,
+  } as TextStreamResult;
 }

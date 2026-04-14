@@ -22,7 +22,7 @@ import {
   getResponseHandlerModel,
   getSmallModel,
 } from "../utils/config";
-import { generateViaCli } from "../utils/claude-cli";
+import { generateViaCli, streamViaCli } from "../utils/claude-cli";
 import { emitModelUsageEvent } from "../utils/events";
 import { executeWithRetry, formatModelError } from "../utils/retry";
 
@@ -257,8 +257,12 @@ async function generateTextWithModel(
 ): Promise<string | TextStreamResult> {
   if (getAuthMode(runtime) === "cli") {
     if (params.stream) {
-      logger.warn(
-        "[Anthropic CLI] Streaming not supported in CLI mode — falling back to non-streaming.",
+      return streamViaCli(
+        runtime,
+        params.prompt,
+        modelName,
+        modelType,
+        params.maxTokens,
       );
     }
     const result = await generateViaCli(
