@@ -61,7 +61,7 @@
     "typescript": "^5.9.3"
   },
   "peerDependencies": {
-    "@elizaos/core": "workspace:*"
+    "@elizaos/core": "2.0.0-alpha.162"
   },
   "agentConfig": {
     "pluginType": "elizaos:plugin:1.0.0",
