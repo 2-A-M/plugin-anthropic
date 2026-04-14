@@ -46,7 +46,7 @@
 		"@types/bun": "^1.3.9",
 		"@types/node": "^25.0.3",
 		"typescript": "^5.9.3",
-		"@elizaos/core": "alpha",
+		"@elizaos/core": "workspace:*",
 		"vitest": "^4.0.0"
 	},
 	"scripts": {
@@ -118,6 +118,6 @@
 		}
 	},
 	"peerDependencies": {
-		"@elizaos/core": "alpha"
+		"@elizaos/core": "workspace:*"
 	}
 }
