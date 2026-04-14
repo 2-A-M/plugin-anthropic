@@ -16,6 +16,8 @@ import {
   getMediumModel,
   getMegaModel,
   getNanoModel,
+  getReasoningLargeModel,
+  getReasoningSmallModel,
   getResponseHandlerModel,
   getSmallModel,
 } from "../utils/config";
@@ -44,7 +46,9 @@ interface GenerateTextParamsWithProviderOptions extends GenerateTextParams {
   providerOptions?: ProviderOptions;
 }
 
-type AnthropicCacheControl = NonNullable<NonNullable<ProviderOptions["anthropic"]>["cacheControl"]>;
+type AnthropicCacheControl = NonNullable<
+  NonNullable<ProviderOptions["anthropic"]>["cacheControl"]
+>;
 
 interface AnthropicUsageWithCache {
   promptTokens?: number;
@@ -56,12 +60,16 @@ interface AnthropicUsageWithCache {
   cacheCreationInputTokens?: number;
 }
 
-const TEXT_NANO_MODEL_TYPE = (ModelType.TEXT_NANO ?? "TEXT_NANO") as ModelTypeName;
-const TEXT_MEDIUM_MODEL_TYPE = (ModelType.TEXT_MEDIUM ?? "TEXT_MEDIUM") as ModelTypeName;
-const TEXT_MEGA_MODEL_TYPE = (ModelType.TEXT_MEGA ?? "TEXT_MEGA") as ModelTypeName;
+const TEXT_NANO_MODEL_TYPE = (ModelType.TEXT_NANO ??
+  "TEXT_NANO") as ModelTypeName;
+const TEXT_MEDIUM_MODEL_TYPE = (ModelType.TEXT_MEDIUM ??
+  "TEXT_MEDIUM") as ModelTypeName;
+const TEXT_MEGA_MODEL_TYPE = (ModelType.TEXT_MEGA ??
+  "TEXT_MEGA") as ModelTypeName;
 const RESPONSE_HANDLER_MODEL_TYPE = (ModelType.RESPONSE_HANDLER ??
   "RESPONSE_HANDLER") as ModelTypeName;
-const ACTION_PLANNER_MODEL_TYPE = (ModelType.ACTION_PLANNER ?? "ACTION_PLANNER") as ModelTypeName;
+const ACTION_PLANNER_MODEL_TYPE = (ModelType.ACTION_PLANNER ??
+  "ACTION_PLANNER") as ModelTypeName;
 type TextModelType =
   | typeof TEXT_NANO_MODEL_TYPE
   | typeof ModelType.TEXT_SMALL
@@ -91,7 +99,9 @@ function isOpus4Model(modelName: ModelName): boolean {
 }
 
 function buildUserContent(params: GenerateTextParamsWithProviderOptions) {
-  const content: AnthropicUserContentPart[] = [{ type: "text", text: params.prompt }];
+  const content: AnthropicUserContentPart[] = [
+    { type: "text", text: params.prompt },
+  ];
 
   for (const attachment of params.attachments ?? []) {
     content.push({
@@ -107,7 +117,7 @@ function buildUserContent(params: GenerateTextParamsWithProviderOptions) {
 
 function buildSegmentedUserContent(
   params: GenerateTextParamsWithProviderOptions,
-  cacheControl?: AnthropicCacheControl
+  cacheControl?: AnthropicCacheControl,
 ) {
   const content: AnthropicUserContentPart[] = [];
 
@@ -137,7 +147,9 @@ function buildSegmentedUserContent(
   return content;
 }
 
-function getRuntimeCacheControl(runtime: IAgentRuntime): AnthropicCacheControl | undefined {
+function getRuntimeCacheControl(
+  runtime: IAgentRuntime,
+): AnthropicCacheControl | undefined {
   const ttlSetting = runtime.getSetting("ANTHROPIC_PROMPT_CACHE_TTL");
   if (typeof ttlSetting === "string") {
     const ttl = ttlSetting.trim().toLowerCase();
@@ -151,7 +163,7 @@ function getRuntimeCacheControl(runtime: IAgentRuntime): AnthropicCacheControl |
 function resolveTextParams(
   params: GenerateTextParams,
   modelName: ModelName,
-  cotBudget: number
+  cotBudget: number,
 ): ResolvedTextParams {
   const prompt = params.prompt;
   const stopSequences = params.stopSequences ?? [];
@@ -167,7 +179,7 @@ function resolveTextParams(
   if (hasTopP && hasTemperature) {
     // Anthropic only supports one at a time; prefer temperature, drop topP
     logger.warn(
-      "[Anthropic] Both temperature and topP provided; using temperature only (Anthropic API limitation)."
+      "[Anthropic] Both temperature and topP provided; using temperature only (Anthropic API limitation).",
     );
     temperature = params.temperature;
     topP = undefined;
@@ -181,7 +193,11 @@ function resolveTextParams(
 
   // Opus 4.x only accepts temperature=1 (extended-thinking-capable models).
   // Anthropic returns 400 "Invalid request data" otherwise.
-  if (isOpus4Model(modelName) && temperature !== undefined && temperature !== 1) {
+  if (
+    isOpus4Model(modelName) &&
+    temperature !== undefined &&
+    temperature !== 1
+  ) {
     temperature = 1;
   }
 
@@ -191,14 +207,17 @@ function resolveTextParams(
   // maxTokens, which the API rejects with "Invalid request data".
   const maxTokens = Math.min(
     params.maxTokens ?? defaultMaxTokens,
-    isOpus4Model(modelName) ? 32_000 : 64_000
+    isOpus4Model(modelName) ? 32_000 : 64_000,
   );
 
-  const rawProviderOptions = (params as GenerateTextParamsWithProviderOptions).providerOptions;
+  const rawProviderOptions = (params as GenerateTextParamsWithProviderOptions)
+    .providerOptions;
   const baseProviderOptions: ProviderOptions = rawProviderOptions
     ? {
         ...rawProviderOptions,
-        anthropic: rawProviderOptions.anthropic ? { ...rawProviderOptions.anthropic } : undefined,
+        anthropic: rawProviderOptions.anthropic
+          ? { ...rawProviderOptions.anthropic }
+          : undefined,
       }
     : {};
 
@@ -230,7 +249,7 @@ async function generateTextWithModel(
   params: GenerateTextParams,
   modelName: ModelName,
   modelSize: ModelSize,
-  modelType: TextModelType
+  modelType: TextModelType,
 ): Promise<string | TextStreamResult> {
   const paramsWithAttachments = params as GenerateTextParamsWithProviderOptions;
   const anthropic = createAnthropicClientWithTopPSupport(runtime);
@@ -245,7 +264,8 @@ async function generateTextWithModel(
     ...resolved.providerOptions,
     anthropic: {
       ...(resolved.providerOptions.anthropic ?? {}),
-      ...(!resolved.providerOptions.anthropic?.cacheControl && runtimeCacheControl
+      ...(!resolved.providerOptions.anthropic?.cacheControl &&
+      runtimeCacheControl
         ? { cacheControl: runtimeCacheControl }
         : {}),
     },
@@ -267,7 +287,9 @@ async function generateTextWithModel(
           cacheControl: undefined,
         }
       : providerOptions.anthropic;
-  const anthropicProviderOptions = anthropicOptions ? { anthropic: anthropicOptions } : undefined;
+  const anthropicProviderOptions = anthropicOptions
+    ? { anthropic: anthropicOptions }
+    : undefined;
 
   const agentName = resolved.providerOptions.agentName;
   const telemetryConfig = {
@@ -292,7 +314,9 @@ async function generateTextWithModel(
     experimental_telemetry: telemetryConfig,
     maxOutputTokens: resolved.maxTokens,
     topP: resolved.topP,
-    ...(anthropicProviderOptions ? { providerOptions: anthropicProviderOptions } : {}),
+    ...(anthropicProviderOptions
+      ? { providerOptions: anthropicProviderOptions }
+      : {}),
   };
 
   const operationName = `${modelType} request using ${modelName}`;
@@ -312,7 +336,7 @@ async function generateTextWithModel(
             runtime,
             modelType,
             resolved.prompt,
-            usage as AnthropicUsageWithCache
+            usage as AnthropicUsageWithCache,
           );
           const promptTokens = usage.inputTokens ?? 0;
           const completionTokens = usage.outputTokens ?? 0;
@@ -323,7 +347,9 @@ async function generateTextWithModel(
             totalTokens: usage.totalTokens ?? promptTokens + completionTokens,
           };
         }),
-        finishReason: Promise.resolve(streamResult.finishReason) as Promise<string | undefined>,
+        finishReason: Promise.resolve(streamResult.finishReason) as Promise<
+          string | undefined
+        >,
       };
     } catch (error) {
       throw formatModelError(operationName, error);
@@ -332,11 +358,16 @@ async function generateTextWithModel(
 
   try {
     const { text, usage } = await executeWithRetry(operationName, () =>
-      generateText(generateParams)
+      generateText(generateParams),
     );
 
     if (usage) {
-      emitModelUsageEvent(runtime, modelType, resolved.prompt, usage as AnthropicUsageWithCache);
+      emitModelUsageEvent(
+        runtime,
+        modelType,
+        resolved.prompt,
+        usage as AnthropicUsageWithCache,
+      );
     }
 
     return text;
@@ -347,81 +378,124 @@ async function generateTextWithModel(
 
 export async function handleTextSmall(
   runtime: IAgentRuntime,
-  params: GenerateTextParams
+  params: GenerateTextParams,
 ): Promise<string | TextStreamResult> {
   const modelName = getSmallModel(runtime);
-  return generateTextWithModel(runtime, params, modelName, "small", ModelType.TEXT_SMALL);
+  return generateTextWithModel(
+    runtime,
+    params,
+    modelName,
+    "small",
+    ModelType.TEXT_SMALL,
+  );
 }
 
 export async function handleTextLarge(
   runtime: IAgentRuntime,
-  params: GenerateTextParams
+  params: GenerateTextParams,
 ): Promise<string | TextStreamResult> {
   const modelName = getLargeModel(runtime);
-  return generateTextWithModel(runtime, params, modelName, "large", ModelType.TEXT_LARGE);
+  return generateTextWithModel(
+    runtime,
+    params,
+    modelName,
+    "large",
+    ModelType.TEXT_LARGE,
+  );
 }
 
 export async function handleTextNano(
   runtime: IAgentRuntime,
-  params: GenerateTextParams
+  params: GenerateTextParams,
 ): Promise<string | TextStreamResult> {
   return generateTextWithModel(
     runtime,
     params,
     getNanoModel(runtime),
     "small",
-    TEXT_NANO_MODEL_TYPE
+    TEXT_NANO_MODEL_TYPE,
   );
 }
 
 export async function handleTextMedium(
   runtime: IAgentRuntime,
-  params: GenerateTextParams
+  params: GenerateTextParams,
 ): Promise<string | TextStreamResult> {
   return generateTextWithModel(
     runtime,
     params,
     getMediumModel(runtime),
     "large",
-    TEXT_MEDIUM_MODEL_TYPE
+    TEXT_MEDIUM_MODEL_TYPE,
   );
 }
 
 export async function handleTextMega(
   runtime: IAgentRuntime,
-  params: GenerateTextParams
+  params: GenerateTextParams,
 ): Promise<string | TextStreamResult> {
   return generateTextWithModel(
     runtime,
     params,
     getMegaModel(runtime),
     "large",
-    TEXT_MEGA_MODEL_TYPE
+    TEXT_MEGA_MODEL_TYPE,
   );
 }
 
 export async function handleResponseHandler(
   runtime: IAgentRuntime,
-  params: GenerateTextParams
+  params: GenerateTextParams,
 ): Promise<string | TextStreamResult> {
   return generateTextWithModel(
     runtime,
     params,
     getResponseHandlerModel(runtime),
     "small",
-    RESPONSE_HANDLER_MODEL_TYPE
+    RESPONSE_HANDLER_MODEL_TYPE,
   );
 }
 
 export async function handleActionPlanner(
   runtime: IAgentRuntime,
-  params: GenerateTextParams
+  params: GenerateTextParams,
 ): Promise<string | TextStreamResult> {
   return generateTextWithModel(
     runtime,
     params,
     getActionPlannerModel(runtime),
     "large",
-    ACTION_PLANNER_MODEL_TYPE
+    ACTION_PLANNER_MODEL_TYPE,
+  );
+}
+
+const REASONING_SMALL_MODEL_TYPE = (ModelType.TEXT_REASONING_SMALL ??
+  "REASONING_SMALL") as ModelTypeName;
+const REASONING_LARGE_MODEL_TYPE = (ModelType.TEXT_REASONING_LARGE ??
+  "REASONING_LARGE") as ModelTypeName;
+
+export async function handleReasoningSmall(
+  runtime: IAgentRuntime,
+  params: GenerateTextParams,
+): Promise<string | TextStreamResult> {
+  return generateTextWithModel(
+    runtime,
+    params,
+    getReasoningSmallModel(runtime),
+    "small",
+    REASONING_SMALL_MODEL_TYPE,
+  );
+}
+
+export async function handleReasoningLarge(
+  runtime: IAgentRuntime,
+  params: GenerateTextParams,
+): Promise<string | TextStreamResult> {
+  return generateTextWithModel(
+    runtime,
+    params,
+    getReasoningLargeModel(runtime),
+    "large",
+    REASONING_LARGE_MODEL_TYPE,
   );
 }
