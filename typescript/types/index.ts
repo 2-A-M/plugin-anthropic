@@ -29,21 +29,29 @@ export interface TextGenerationParams {
   readonly providerOptions?: ProviderOptions;
 }
 
+export type ProviderOptionValue =
+  | string
+  | number
+  | boolean
+  | null
+  | ProviderOptionValue[]
+  | { [key: string]: ProviderOptionValue | undefined };
+
 export interface ProviderOptions {
-  [key: string]: JsonValue | undefined;
+  [key: string]: ProviderOptionValue | undefined;
   readonly agentName?: string;
   readonly anthropic?: AnthropicProviderOptions;
 }
 
 export interface AnthropicProviderOptions {
-  [key: string]: JsonValue | undefined;
+  [key: string]: ProviderOptionValue | undefined;
   readonly thinking?: {
-    [key: string]: JsonValue | undefined;
+    [key: string]: ProviderOptionValue | undefined;
     readonly type: "enabled";
     readonly budgetTokens: number;
   };
   readonly cacheControl?: {
-    [key: string]: JsonValue | undefined;
+    [key: string]: ProviderOptionValue | undefined;
     readonly type: "ephemeral";
     readonly ttl?: "5m" | "1h";
   };

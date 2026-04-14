@@ -20,6 +20,7 @@
 		"moduleDetection": "force",
 		"allowArbitraryExtensions": true,
 		"baseUrl": ".",
+		"types": ["node", "bun"],
 		"paths": {
 			"@elizaos/core": [
 				"../../../packages/typescript/dist",
