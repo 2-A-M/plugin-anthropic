@@ -34,6 +34,22 @@ export function initializeAnthropic(
   void (async () => {
     const authMode = getAuthMode(runtime);
 
+    if (authMode === "cli") {
+      try {
+        const { execSync } =
+          require("node:child_process") as typeof import("node:child_process");
+        execSync("claude --version", { stdio: ["pipe", "pipe", "pipe"] });
+        logger.log(
+          "[Anthropic] CLI mode — using `claude -p` for all model calls",
+        );
+      } catch {
+        logger.warn(
+          "[Anthropic] CLI mode enabled but `claude` command not found. Install Claude Code: https://code.claude.com",
+        );
+      }
+      return;
+    }
+
     if (authMode === "oauth") {
       try {
         const token = getClaudeOAuthToken();
