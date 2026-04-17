@@ -1,9 +1,6 @@
 import { type IAgentRuntime, logger } from "@elizaos/core";
 import { getApiKeyOptional, getAuthMode, isBrowser } from "./utils/config";
-import {
-  getClaudeOAuthToken,
-  getClaudeOAuthMeta,
-} from "./utils/credential-store";
+import { getClaudeOAuthMeta, getClaudeOAuthToken } from "./utils/credential-store";
 
 export interface PluginConfig {
   readonly ANTHROPIC_API_KEY?: string;
@@ -27,26 +24,31 @@ if (_globalThis.AI_SDK_LOG_WARNINGS === undefined) {
   _globalThis.AI_SDK_LOG_WARNINGS = false;
 }
 
-export function initializeAnthropic(
-  _config: PluginConfig,
-  runtime: IAgentRuntime,
-): void {
+export function initializeAnthropic(_config: PluginConfig, runtime: IAgentRuntime): void {
   void (async () => {
     const authMode = getAuthMode(runtime);
 
     if (authMode === "cli") {
       try {
-        const result = Bun.spawnSync(["claude", "--version"], {
+        const bunRuntime = (
+          globalThis as typeof globalThis & {
+            Bun?: {
+              spawnSync(
+                args: string[],
+                options: { stdout: "pipe"; stderr: "pipe" }
+              ): { exitCode: number };
+            };
+          }
+        ).Bun;
+        const result = bunRuntime?.spawnSync(["claude", "--version"], {
           stdout: "pipe",
           stderr: "pipe",
         });
-        if (result.exitCode !== 0) throw new Error("claude not found");
-        logger.log(
-          "[Anthropic] CLI mode — using `claude -p` for all model calls",
-        );
+        if (!result || result.exitCode !== 0) throw new Error("claude not found");
+        logger.log("[Anthropic] CLI mode — using `claude -p` for all model calls");
       } catch {
         logger.warn(
-          "[Anthropic] CLI mode enabled but `claude` command not found. Install Claude Code: https://code.claude.com",
+          "[Anthropic] CLI mode enabled but `claude` command not found. Install Claude Code: https://code.claude.com"
         );
       }
       return;
@@ -59,18 +61,16 @@ export function initializeAnthropic(
         if (meta) {
           logger.log(
             `[Anthropic] OAuth configured — subscription: ${meta.subscriptionType}, ` +
-              `tier: ${meta.rateLimitTier}, expires: ${new Date(token.expiresAt).toISOString()}`,
+              `tier: ${meta.rateLimitTier}, expires: ${new Date(token.expiresAt).toISOString()}`
           );
         } else {
-          logger.log(
-            "[Anthropic] OAuth configured via CLAUDE_CODE_OAUTH_TOKEN env var",
-          );
+          logger.log("[Anthropic] OAuth configured via CLAUDE_CODE_OAUTH_TOKEN env var");
         }
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
         logger.warn(
           `[Anthropic] OAuth credential issue: ${message} — ` +
-            "Ensure Claude Code is authenticated (run `claude auth login`) or set CLAUDE_CODE_OAUTH_TOKEN.",
+            "Ensure Claude Code is authenticated (run `claude auth login`) or set CLAUDE_CODE_OAUTH_TOKEN."
         );
       }
       return;
@@ -81,7 +81,7 @@ export function initializeAnthropic(
     if (!apiKey && !isBrowser()) {
       logger.warn(
         "ANTHROPIC_API_KEY is not set in environment - Anthropic functionality will be limited. " +
-          "Set ANTHROPIC_API_KEY in your environment variables or runtime settings.",
+          "Set ANTHROPIC_API_KEY in your environment variables or runtime settings."
       );
       return;
     }

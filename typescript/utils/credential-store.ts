@@ -24,8 +24,7 @@ export function getClaudeOAuthToken(): OAuthToken {
     return cachedToken;
   }
 
-  const envToken =
-    getEnvVar("CLAUDE_CODE_OAUTH_TOKEN") ?? getEnvVar("ANTHROPIC_OAUTH_TOKEN");
+  const envToken = getEnvVar("CLAUDE_CODE_OAUTH_TOKEN") ?? getEnvVar("ANTHROPIC_OAUTH_TOKEN");
   if (envToken) {
     cachedToken = { accessToken: envToken, expiresAt: Infinity };
     return cachedToken;
@@ -36,7 +35,7 @@ export function getClaudeOAuthToken(): OAuthToken {
     throw new Error(
       "[Anthropic] Could not read Claude OAuth token. " +
         "Either set CLAUDE_CODE_OAUTH_TOKEN env var (via `claude setup-token`), " +
-        "or ensure Claude Code is authenticated (run `claude auth login`).",
+        "or ensure Claude Code is authenticated (run `claude auth login`)."
     );
   }
 
@@ -47,11 +46,8 @@ export function getClaudeOAuthToken(): OAuthToken {
   return cachedToken;
 }
 
-export function getClaudeOAuthMeta():
-  | ClaudeCredentials["claudeAiOauth"]
-  | null {
-  const envToken =
-    getEnvVar("CLAUDE_CODE_OAUTH_TOKEN") ?? getEnvVar("ANTHROPIC_OAUTH_TOKEN");
+export function getClaudeOAuthMeta(): ClaudeCredentials["claudeAiOauth"] | null {
+  const envToken = getEnvVar("CLAUDE_CODE_OAUTH_TOKEN") ?? getEnvVar("ANTHROPIC_OAUTH_TOKEN");
   if (envToken) return null;
 
   const credentials = readFromCredentialStore();
@@ -78,8 +74,7 @@ function readFromCredentialStore(): ClaudeCredentials | null {
     if (fromKeychain) return fromKeychain;
   }
 
-  const configDir =
-    getEnvVar("CLAUDE_CONFIG_DIR") ?? join(homedir(), ".claude");
+  const configDir = getEnvVar("CLAUDE_CONFIG_DIR") ?? join(homedir(), ".claude");
   const credPath = join(configDir, ".credentials.json");
   try {
     const { readFileSync } = require("node:fs") as typeof import("node:fs");
@@ -92,12 +87,11 @@ function readFromCredentialStore(): ClaudeCredentials | null {
 
 function readFromMacKeychain(): ClaudeCredentials | null {
   try {
-    const { execSync } =
-      require("node:child_process") as typeof import("node:child_process");
-    const raw = execSync(
-      'security find-generic-password -s "Claude Code-credentials" -w',
-      { encoding: "utf-8", stdio: ["pipe", "pipe", "pipe"] },
-    ).trim();
+    const { execSync } = require("node:child_process") as typeof import("node:child_process");
+    const raw = execSync('security find-generic-password -s "Claude Code-credentials" -w', {
+      encoding: "utf-8",
+      stdio: ["pipe", "pipe", "pipe"],
+    }).trim();
     return JSON.parse(raw);
   } catch {
     return null;

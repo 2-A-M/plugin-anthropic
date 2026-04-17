@@ -1,5 +1,5 @@
 {
-  "name": "@elizaos/plugin-anthropic",
+  "name": "@elizaos/plugin-anthropic-root",
   "private": true,
   "version": "2.0.0-alpha.18",
   "description": "",

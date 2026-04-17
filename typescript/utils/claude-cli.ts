@@ -1,8 +1,4 @@
-import type {
-  IAgentRuntime,
-  ModelTypeName,
-  TextStreamResult,
-} from "@elizaos/core";
+import type { IAgentRuntime, ModelTypeName, TextStreamResult } from "@elizaos/core";
 import { logger } from "@elizaos/core";
 import { emitModelUsageEvent } from "./events";
 
@@ -21,8 +17,8 @@ interface ClaudeCliResult {
 export interface CliGenerateResult {
   text: string;
   usage: {
-    inputTokens: number;
-    outputTokens: number;
+    promptTokens: number;
+    completionTokens: number;
     totalTokens: number;
   } | null;
 }
@@ -32,7 +28,7 @@ function buildCliArgs(
   modelName: string,
   systemPrompt: string | undefined,
   maxTokens: number | undefined,
-  streaming: boolean,
+  streaming: boolean
 ): string[] {
   const args = [
     "claude",
@@ -50,15 +46,38 @@ function buildCliArgs(
 }
 
 function parseUsage(
-  modelUsage: Record<string, ClaudeCliModelUsage> | undefined,
+  modelUsage: Record<string, ClaudeCliModelUsage> | undefined
 ): CliGenerateResult["usage"] {
   const entry = modelUsage ? Object.values(modelUsage)[0] : undefined;
   if (!entry) return null;
   return {
-    inputTokens: entry.inputTokens,
-    outputTokens: entry.outputTokens,
+    promptTokens: entry.inputTokens,
+    completionTokens: entry.outputTokens,
     totalTokens: entry.inputTokens + entry.outputTokens,
   };
+}
+
+function getBunRuntime() {
+  const bunRuntime = (
+    globalThis as typeof globalThis & {
+      Bun?: {
+        spawn(
+          args: string[],
+          options: { stdout: "pipe"; stderr: "pipe" }
+        ): {
+          stdout: ReadableStream<Uint8Array>;
+          stderr: ReadableStream<Uint8Array>;
+          exited: Promise<number>;
+        };
+      };
+    }
+  ).Bun;
+
+  if (!bunRuntime) {
+    throw new Error("[Anthropic CLI] Bun runtime is required for CLI mode");
+  }
+
+  return bunRuntime;
 }
 
 /**
@@ -69,18 +88,12 @@ export async function generateViaCli(
   prompt: string,
   modelName: string,
   modelType: ModelTypeName,
-  maxTokens?: number,
+  maxTokens?: number
 ): Promise<CliGenerateResult> {
-  const args = buildCliArgs(
-    prompt,
-    modelName,
-    runtime.character.system,
-    maxTokens,
-    false,
-  );
+  const args = buildCliArgs(prompt, modelName, runtime.character.system, maxTokens, false);
   logger.debug(`[Anthropic CLI] ${modelType} → ${modelName}`);
 
-  const proc = Bun.spawn(args, { stdout: "pipe", stderr: "pipe" });
+  const proc = getBunRuntime().spawn(args, { stdout: "pipe", stderr: "pipe" });
   const [output, stderr] = await Promise.all([
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
@@ -88,29 +101,25 @@ export async function generateViaCli(
   const exitCode = await proc.exited;
 
   if (exitCode !== 0) {
-    throw new Error(
-      `[Anthropic CLI] claude -p failed (exit ${exitCode}): ${stderr.slice(0, 500)}`,
-    );
+    throw new Error(`[Anthropic CLI] claude -p failed (exit ${exitCode}): ${stderr.slice(0, 500)}`);
   }
 
   let data: ClaudeCliResult;
   try {
     data = JSON.parse(output) as ClaudeCliResult;
   } catch {
-    throw new Error(
-      `[Anthropic CLI] Failed to parse JSON. Raw: ${output.slice(0, 500)}`,
-    );
+    throw new Error(`[Anthropic CLI] Failed to parse JSON. Raw: ${output.slice(0, 500)}`);
   }
 
   logger.debug(
-    `[Anthropic CLI] ${modelType} done in ${data.duration_ms}ms (API: ${data.duration_api_ms}ms)`,
+    `[Anthropic CLI] ${modelType} done in ${data.duration_ms}ms (API: ${data.duration_api_ms}ms)`
   );
 
   const usage = parseUsage(data.modelUsage);
   if (usage) {
     emitModelUsageEvent(runtime, modelType, prompt, {
-      promptTokens: usage.inputTokens,
-      completionTokens: usage.outputTokens,
+      promptTokens: usage.promptTokens,
+      completionTokens: usage.completionTokens,
       totalTokens: usage.totalTokens,
     });
   }
@@ -128,27 +137,19 @@ export function streamViaCli(
   prompt: string,
   modelName: string,
   modelType: ModelTypeName,
-  maxTokens?: number,
+  maxTokens?: number
 ): TextStreamResult {
-  const args = buildCliArgs(
-    prompt,
-    modelName,
-    runtime.character.system,
-    maxTokens,
-    true,
-  );
+  const args = buildCliArgs(prompt, modelName, runtime.character.system, maxTokens, true);
   logger.debug(`[Anthropic CLI] streaming ${modelType} → ${modelName}`);
 
-  const proc = Bun.spawn(args, { stdout: "pipe", stderr: "pipe" });
+  const proc = getBunRuntime().spawn(args, { stdout: "pipe", stderr: "pipe" });
 
   let fullText = "";
   let usageResolved = false;
   let finishResolved = false;
   let resolveText!: (v: string) => void;
   let resolveUsage!: (
-    v:
-      | { promptTokens: number; completionTokens: number; totalTokens: number }
-      | undefined,
+    v: { promptTokens: number; completionTokens: number; totalTokens: number } | undefined
   ) => void;
   let resolveFinish!: (v: string | undefined) => void;
 
@@ -156,8 +157,7 @@ export function streamViaCli(
     resolveText = r;
   });
   const usagePromise = new Promise<
-    | { promptTokens: number; completionTokens: number; totalTokens: number }
-    | undefined
+    { promptTokens: number; completionTokens: number; totalTokens: number } | undefined
   >((r) => {
     resolveUsage = r;
   });
@@ -188,10 +188,7 @@ export function streamViaCli(
             continue;
           }
 
-          if (
-            event.type === "stream_event" &&
-            event.event?.delta?.type === "text_delta"
-          ) {
+          if (event.type === "stream_event" && event.event?.delta?.type === "text_delta") {
             const chunk = event.event.delta.text as string;
             fullText += chunk;
             yield chunk;
@@ -201,8 +198,8 @@ export function streamViaCli(
             const usage = parseUsage(event.modelUsage);
             if (usage) {
               emitModelUsageEvent(runtime, modelType, prompt, {
-                promptTokens: usage.inputTokens,
-                completionTokens: usage.outputTokens,
+                promptTokens: usage.promptTokens,
+                completionTokens: usage.completionTokens,
                 totalTokens: usage.totalTokens,
               });
               resolveUsage(usage);
