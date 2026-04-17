@@ -40,7 +40,7 @@
     "test": "bun run test:ts && bun run test:rust && bun run test:python",
     "test:ts": "cd typescript && bun run test",
     "test:rust": "cd rust && cargo test",
-    "test:python": "cd python && pytest -p no:anchorpy --asyncio-mode=auto",
+    "test:python": "if [ -d python ]; then cd python && tmpdir=$(mktemp -d) && python3 -m venv \"$tmpdir\" && \"$tmpdir/bin/python\" -m pip install -e ../../../packages/python -e '.[dev]' -q && \"$tmpdir/bin/python\" -m pytest -p no:anchorpy --asyncio-mode=auto; status=$?; rm -rf \"$tmpdir\"; exit $status; else echo 'Python tests skipped - no python directory'; fi",
     "typecheck": "cd typescript && bun run typecheck",
     "lint": "cd typescript && bun run lint",
     "lint:check": "cd typescript && bun run lint:check",
