@@ -11,7 +11,7 @@ type FetchPreconnect = (
     tcp?: boolean;
     http?: boolean;
     https?: boolean;
-  },
+  }
 ) => void;
 
 type FetchWithOptionalPreconnect = typeof fetch & {
@@ -71,7 +71,7 @@ function createOAuthFetch(innerFetch?: FetchWithOptionalPreconnect): typeof fetc
           baseFetchWithExtensions.preconnect(url, options);
         }
       },
-    },
+    }
   ) satisfies typeof fetch;
 }
 
@@ -115,7 +115,7 @@ export function createAnthropicClientWithTopPSupport(runtime: IAgentRuntime) {
           baseFetch.preconnect(url, options);
         }
       },
-    },
+    }
   ) satisfies typeof fetch;
 
   const finalFetch = useOAuth ? createOAuthFetch(topPFetch) : topPFetch;
