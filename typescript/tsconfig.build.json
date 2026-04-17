@@ -14,8 +14,19 @@
 				"../../../packages/typescript/dist",
 				"../../../eliza/packages/typescript/dist"
 			]
-		}
+		},
+		"types": [
+			"node",
+			"bun"
+		]
 	},
-	"include": ["**/*.ts"],
-	"exclude": ["build.ts", "**/__tests__/**", "**/*.test.ts", "**/*.spec.ts"]
+	"include": [
+		"**/*.ts"
+	],
+	"exclude": [
+		"build.ts",
+		"**/__tests__/**",
+		"**/*.test.ts",
+		"**/*.spec.ts"
+	]
 }
