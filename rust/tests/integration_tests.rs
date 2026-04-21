@@ -90,9 +90,6 @@ fn test_model_size_inference() {
 
     let opus_latest = Model::new(Model::CLAUDE_OPUS_4).unwrap();
     assert_eq!(opus_latest.size(), ModelSize::Large);
-
-    let opus = Model::new(Model::CLAUDE_3_OPUS).unwrap();
-    assert_eq!(opus.size(), ModelSize::Large);
 }
 
 #[test]

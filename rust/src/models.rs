@@ -26,14 +26,10 @@ impl Model {
     pub const CLAUDE_3_5_HAIKU: &'static str = "claude-3-5-haiku-20241022";
     /// Model ID for Claude 3 Haiku.
     pub const CLAUDE_3_HAIKU: &'static str = "claude-3-haiku-20240307";
-    /// Model ID for Claude Sonnet 4.
+    /// Model ID for Claude Sonnet 4.6.
     pub const CLAUDE_SONNET_4: &'static str = "claude-sonnet-4-6";
-    /// Model ID for Claude 3.5 Sonnet.
-    pub const CLAUDE_3_5_SONNET: &'static str = "claude-3-5-sonnet-20241022";
-    /// Model ID for Claude Opus 4.
-    pub const CLAUDE_OPUS_4: &'static str = "claude-opus-4-6";
-    /// Model ID for Claude 3 Opus.
-    pub const CLAUDE_3_OPUS: &'static str = "claude-3-opus-20240229";
+    /// Model ID for Claude Opus 4.7.
+    pub const CLAUDE_OPUS_4: &'static str = "claude-opus-4-7";
 
     /// Creates a new Model with the given identifier.
     ///
@@ -115,9 +111,11 @@ impl Model {
 
     fn infer_max_tokens(id: &str) -> u32 {
         let id_lower = id.to_lowercase();
-        if id_lower.contains("claude-opus-4-6") {
+        if id_lower.contains("claude-opus-4-7") {
             128_000
-        } else if id_lower.contains("claude-sonnet-4-6") || id_lower.contains("claude-haiku-4-5") {
+        } else if id_lower.contains("claude-sonnet-4-6")
+            || id_lower.contains("claude-haiku-4-5-20251001")
+        {
             64_000
         } else if id_lower.contains("-3-5-") {
             8_192
@@ -159,9 +157,6 @@ mod tests {
 
         let opus_latest = Model::new(Model::CLAUDE_OPUS_4).unwrap();
         assert_eq!(opus_latest.size(), ModelSize::Large);
-
-        let opus = Model::new(Model::CLAUDE_3_OPUS).unwrap();
-        assert_eq!(opus.size(), ModelSize::Large);
     }
 
     #[test]

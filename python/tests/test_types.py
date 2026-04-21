@@ -59,15 +59,9 @@ class TestModel:
         sonnet = Model(Model.CLAUDE_SONNET_4)
         assert sonnet.is_large()
 
-        sonnet_35 = Model(Model.CLAUDE_3_5_SONNET)
-        assert sonnet_35.is_large()
-
     def test_opus_models_are_large(self) -> None:
         opus_latest = Model(Model.CLAUDE_OPUS_4)
         assert opus_latest.is_large()
-
-        opus = Model(Model.CLAUDE_3_OPUS)
-        assert opus.is_large()
 
     def test_max_tokens_by_model(self) -> None:
         # Claude 3 Haiku has 4096 max tokens

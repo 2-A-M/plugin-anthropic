@@ -42,10 +42,10 @@ class TestAnthropicConfig:
         config = (
             AnthropicConfig("test-key")
             .with_small_model(Model(Model.CLAUDE_3_HAIKU))
-            .with_large_model(Model(Model.CLAUDE_3_OPUS))
+            .with_large_model(Model(Model.CLAUDE_OPUS_4))
         )
         assert config.small_model.id == Model.CLAUDE_3_HAIKU
-        assert config.large_model.id == Model.CLAUDE_3_OPUS
+        assert config.large_model.id == Model.CLAUDE_OPUS_4
 
     def test_config_default_timeout(self) -> None:
         config = AnthropicConfig("test-key")

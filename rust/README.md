@@ -73,7 +73,7 @@ Environment variables:
 | --------------------------- | -------- | --------------------------- | ---------------------- |
 | `ANTHROPIC_API_KEY`         | Yes      | -                           | Your Anthropic API key |
 | `ANTHROPIC_BASE_URL`        | No       | `https://api.anthropic.com` | API base URL           |
-| `ANTHROPIC_SMALL_MODEL`     | No       | `claude-haiku-4-5-20251001` | Small model ID         |
+| `ANTHROPIC_SMALL_MODEL`     | No       | `claude-haiku-4-5-20251001-5-20251001` | Small model ID         |
 | `ANTHROPIC_LARGE_MODEL`     | No       | `claude-sonnet-4-6`         | Large model ID         |
 | `ANTHROPIC_TIMEOUT_SECONDS` | No       | `60`                        | Request timeout        |
 
@@ -85,9 +85,7 @@ Available models:
 | ---------------------------- | ----- | -------------------- |
 | `claude-haiku-4-5-20251001` | Small | Fastest current Claude model |
 | `claude-sonnet-4-6`         | Large | Default large model          |
-| `claude-opus-4-6`           | Large | Most capable current model   |
-| `claude-3-5-sonnet-20241022` | Large | Legacy Claude 3.5 Sonnet     |
-| `claude-3-opus-20240229`     | Large | Legacy Claude 3 Opus         |
+| `claude-opus-4-7`           | Large | Most capable current model   |
 
 ## Testing
 
