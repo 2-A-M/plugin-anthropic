@@ -19,8 +19,9 @@
 		"noEmitOnError": false,
 		"moduleDetection": "force",
 		"allowArbitraryExtensions": true,
+		"ignoreDeprecations": "6.0",
 		"baseUrl": ".",
-		"types": ["node", "bun"],
+		"types": ["node", "bun-types"],
 		"paths": {
 			"@elizaos/core": [
 				"../../../packages/typescript/dist",

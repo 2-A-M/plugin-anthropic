@@ -8,6 +8,7 @@
 		"declaration": true,
 		"emitDeclarationOnly": true,
 		"noEmit": false,
+		"ignoreDeprecations": "6.0",
 		"baseUrl": ".",
 		"paths": {
 			"@elizaos/core": [
@@ -17,7 +18,7 @@
 		},
 		"types": [
 			"node",
-			"bun"
+			"bun-types"
 		]
 	},
 	"include": [

@@ -23,6 +23,28 @@ export interface CliGenerateResult {
   } | null;
 }
 
+type ClaudeStreamEvent =
+  | {
+      type: "stream_event";
+      event?: {
+        delta?: {
+          type?: string;
+          text?: string;
+        };
+      };
+    }
+  | {
+      type: "result";
+      modelUsage?: Record<string, ClaudeCliModelUsage>;
+      stop_reason?: string;
+    };
+
+function isClaudeStreamEvent(value: unknown): value is ClaudeStreamEvent {
+  if (typeof value !== "object" || value === null) return false;
+  const type = (value as { type?: unknown }).type;
+  return type === "stream_event" || type === "result";
+}
+
 function buildCliArgs(
   prompt: string,
   modelName: string,
@@ -181,17 +203,21 @@ export function streamViaCli(
 
         for (const line of lines) {
           if (!line.trim()) continue;
-          let event: any;
+          let parsed: unknown;
           try {
-            event = JSON.parse(line);
+            parsed = JSON.parse(line);
           } catch {
             continue;
           }
+          if (!isClaudeStreamEvent(parsed)) continue;
+          const event: ClaudeStreamEvent = parsed;
 
           if (event.type === "stream_event" && event.event?.delta?.type === "text_delta") {
-            const chunk = event.event.delta.text as string;
-            fullText += chunk;
-            yield chunk;
+            const chunk = event.event.delta.text;
+            if (typeof chunk === "string") {
+              fullText += chunk;
+              yield chunk;
+            }
           }
 
           if (event.type === "result") {
