@@ -2,7 +2,7 @@ import type { IAgentRuntime } from "@elizaos/core";
 import type { ModelName, ModelSize, ValidatedApiKey } from "../types";
 import { assertValidApiKey, createModelName } from "../types";
 
-const DEFAULT_SMALL_MODEL = "claude-haiku-4-5-20251001-5-20251001";
+const DEFAULT_SMALL_MODEL = "claude-haiku-4-5-20251001";
 const DEFAULT_LARGE_MODEL = "claude-sonnet-4-6";
 const DEFAULT_BASE_URL = "https://api.anthropic.com/v1";
 

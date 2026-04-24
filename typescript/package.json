@@ -80,7 +80,7 @@
 				"type": "string",
 				"description": "Override the default Anthropic small model identifier used by the plugin",
 				"required": false,
-				"default": "claude-haiku-4-5-20251001-5-20251001",
+				"default": "claude-haiku-4-5-20251001",
 				"sensitive": false
 			},
 			"ANTHROPIC_LARGE_MODEL": {
